@@ -20,6 +20,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <assert-backtrace.h>
 #include <hurd.h>
 #include <argp.h>
@@ -50,7 +51,9 @@ struct store_parsed
   char *names;
   size_t names_len;
 
-  /* Prefix that should be applied to each member of NAMES.  */
+  /* Prefix that should be applied to each member of NAMES.  Owned by
+     this struct (strdup'ed by parse_type); freed by
+     store_parsed_free.  */
   char *name_prefix;
 
   /* --store-type specified.  This defaults to the `query' type.  */
@@ -70,10 +73,11 @@ struct store_parsed
 void
 store_parsed_free (struct store_parsed *parsed)
 {
+  if (! parsed)
+    return;
   if (parsed->names_len > 0)
     free (parsed->names);
-  if (parsed->name_prefix)
-    free (parsed->name_prefix);
+  free (parsed->name_prefix);
   free (parsed);
 }
 
@@ -86,12 +90,9 @@ store_parsed_append_args (const struct store_parsed *parsed,
   error_t err = 0;
   size_t num_names = argz_count (parsed->names, parsed->names_len);
 
-  if (!err && num_names > 1 && (parsed->interleave || parsed->layer))
+  if (!err && num_names > 1 && parsed->interleave)
     {
-      if (parsed->interleave)
-	snprintf (buf, sizeof buf, "--interleave=%" PRIi64, parsed->interleave);
-      else
-	snprintf (buf, sizeof buf, "--layer=%d", parsed->layer);
+      snprintf (buf, sizeof buf, "--interleave=%" PRIi64, parsed->interleave);
       err = argz_add (args, args_len, buf);
     }
 
@@ -141,9 +142,11 @@ store_parsed_name (const struct store_parsed *parsed, char **name)
     }
 
   if (pfx)
-    *name = malloc (strlen (pfx) + parsed->names_len + 1);
+    /* +2 for the closing ")" and its NUL terminator */
+    *name = malloc (strlen (pfx) + parsed->names_len + 2);
   else
-    *name = malloc (parsed->names_len);
+    /* +1 keeps an empty name NUL terminated */
+    *name = malloc (parsed->names_len + 1);
 
   if (! *name)
     return ENOMEM;
@@ -159,6 +162,7 @@ store_parsed_name (const struct store_parsed *parsed, char **name)
     {
       bcopy (parsed->names, *name, parsed->names_len);
       argz_stringify (*name, parsed->names_len, ',');
+      (*name)[parsed->names_len] = '\0';
     }
 
   return 0;
@@ -177,9 +181,10 @@ store_parsed_open (const struct store_parsed *parsed, int flags,
       const struct store_class *type = parsed->type;
       if (type->open)
 	{
-	  if (parsed->name_prefix)
+	  if (parsed->name_prefix && name)
 	    /* If there's a name prefix, we prefix any names we open with that
-	       and a colon.  */
+	       and a colon.  A NULL name (zero-device open) has nothing to
+	       prefix; pass it through unchanged.  */
 	    {
 	      char pfxed_name[pfx_len + 1 + strlen (name) + 1];
 	      stpcpy (stpcpy (stpcpy (pfxed_name, parsed->name_prefix),
@@ -203,11 +208,12 @@ store_parsed_open (const struct store_parsed *parsed, int flags,
       size_t i;
       char *name;
       error_t err = 0;
-      struct store **stores = malloc (sizeof (struct store *) * num);
+      struct store **stores = calloc (num, sizeof (struct store *));
 
       if (! stores)
 	return ENOMEM;
 
+      /* stops with i == number of successfully opened stores */
       for (i = 0, name = parsed->names;
 	   !err && i < num;
 	   i++, name = argz_next (parsed->names, parsed->names_len, name))
@@ -215,22 +221,29 @@ store_parsed_open (const struct store_parsed *parsed, int flags,
 
       if (! err)
 	{
+	  /* the create calls below consume stores[] on success and on
+	     failure alike */
 	  if (parsed->interleave)
 	    err =
 	      store_ileave_create (stores, num, parsed->interleave,
 				   flags, store);
 	  else if (parsed->layer)
-	    assert_backtrace (! parsed->layer);
+	    {
+	      /* unreachable through the parser (--layer is rejected),
+		 but do not abort or leak if it is ever set directly */
+	      err = EOPNOTSUPP;
+	      while (i > 0)
+		store_free (stores[--i]);
+	    }
 	  else
 	    err = store_concat_create (stores, num, flags, store);
 	}
+      else
+	/* open failed partway: free only what was opened */
+	while (i > 0)
+	  store_free (stores[--i]);
 
-      if (err)
-	{
-	  while (i > 0)
-	    store_free (stores[i--]);
-	  free (stores);
-	}
+      free (stores);
 
       return err;
     }
@@ -288,7 +301,22 @@ parse_type (char *arg, struct argp_state *state, struct store_parsed *parsed)
   else if (type != parsed->type && parsed->type != parsed->default_type)
     PERR (EINVAL, "--store-type specified multiple times");
 
+  /* name_prefix borrows into the --store-type argument (class_sep + 1);
+     copy it so the parsed result does not depend on the caller keeping
+     the argument string alive, and so it can be freed uniformly. */
+  if (name_prefix)
+    {
+      name_prefix = strdup (name_prefix);
+      if (! name_prefix)
+	return ENOMEM;
+    }
+
+  /* a repeated -T with the same type replaces any earlier prefix;
+     the already-copied prefix is still owned by parsed, so free it
+     before installing the new copy (kept intact on all error paths
+     above, including the strdup ENOMEM return) */
   parsed->type = type;
+  free (parsed->name_prefix);
   parsed->name_prefix = name_prefix;
 
   return 0;
@@ -315,9 +343,18 @@ parse_opt (int opt, char *arg, struct argp_state *state)
 	/* Actually no reason why we couldn't support this.... */
 	PERR (EINVAL, "--interleave specified multiple times");
 
-      parsed->interleave = atoi (arg);
-      if (! parsed->interleave)
-	PERR (EINVAL, "%s: Bad value for --interleave", arg);
+      {
+	char *end;
+	long val;
+
+	/* base 10 preserves the syntax atoi accepted (no hex/octal);
+	   ERANGE rejects overflow instead of clamping to LONG_MAX */
+	errno = 0;
+	val = strtol (arg, &end, 10);
+	if (errno == ERANGE || end == arg || *end != '\0' || val <= 0)
+	  PERR (EINVAL, "%s: Bad value for --interleave", arg);
+	parsed->interleave = val;
+      }
       break;
 
     case 'L':
@@ -361,6 +398,7 @@ parse_opt (int opt, char *arg, struct argp_state *state)
 	if (! parsed->default_type)
 	  {
 	    free (parsed);
+	    state->hook = 0;
 	    return EINVAL;
 	  }
 	parsed->type = parsed->default_type;
@@ -369,7 +407,9 @@ parse_opt (int opt, char *arg, struct argp_state *state)
 
     case ARGP_KEY_ERROR:
       /* Parsing error occurred, free everything. */
-      store_parsed_free (parsed); break;
+      store_parsed_free (parsed);
+      state->hook = 0;
+      break;
 
     case ARGP_KEY_SUCCESS:
       /* Successfully finished parsing, return a result.  */
@@ -379,9 +419,10 @@ parse_opt (int opt, char *arg, struct argp_state *state)
 	{
 	  struct store_argp_params *params = state->input;
 	  store_parsed_free (parsed);
+	  state->hook = 0;
+	  parsed = 0;
 	  if (!params->store_optional)
 	    PERR (EINVAL, "No store specified");
-	  parsed = 0;
 	}
       ((struct store_argp_params *)state->input)->result = parsed;
       break;

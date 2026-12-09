@@ -786,7 +786,10 @@ struct store_argp_params
    it, or return the arguments.  */
 struct store_parsed;
 
-/* Free all resources used by PARSED.  */
+/* Free all resources used by PARSED.  PARSED is owned by the caller
+   (its name prefix is copied, so the --store-type argument need not
+   outlive PARSED); the argument string used to parse it may be freed
+   once parsing completes.  A NULL PARSED is a no-op.  */
 void store_parsed_free (struct store_parsed *parsed);
 
 /* Open PARSED, and return the corresponding store in STORE.  */
