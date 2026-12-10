@@ -355,6 +355,31 @@ ethernet_initialize (void)
 static void *ethernet_tx_thread (void *arg);
 static void ethernet_tx_start (struct ether_device *edev);
 
+/* Install the receive filter on EDEV's device port.  Some
+   userspace device servers implement net_set_filter for BPF
+   only and reject the legacy pushlit filter, while Mach kernel
+   device masters accept BPF too; old kernel drivers that know
+   only the legacy filter exist, so fall back to it only when BPF
+   is refused.  On double failure the reported error is the
+   legacy attempt's, matching the pre-patch fatal report.  */
+static void
+ethernet_set_filter (struct ether_device *edev, const char *name)
+{
+  error_t err;
+
+  err = device_set_filter (edev->ether_port, ports_get_right (edev->readpt),
+			   MACH_MSG_TYPE_MAKE_SEND, 0,
+			   (filter_array_t) bpf_ether_filter, bpf_ether_filter_len);
+  if (err)
+    {
+      err = device_set_filter (edev->ether_port, ports_get_right (edev->readpt),
+			       MACH_MSG_TYPE_MAKE_SEND, 0,
+			       ether_filter, ether_filter_len);
+      if (err)
+	error (2, err, "device_set_filter on %s", name);
+    }
+}
+
 int
 ethernet_open (struct device *dev)
 {
@@ -384,11 +409,7 @@ ethernet_open (struct device *dev)
       if (err)
 	error (2, err, "device_open on %s", dev->name);
 
-      err = device_set_filter (edev->ether_port, ports_get_right (edev->readpt),
-			       MACH_MSG_TYPE_MAKE_SEND, 0,
-			       (filter_array_t) bpf_ether_filter, bpf_ether_filter_len);
-      if (err)
-	error (2, err, "device_set_filter on %s", dev->name);
+      ethernet_set_filter (edev, dev->name);
     }
   else
     {
@@ -408,11 +429,7 @@ ethernet_open (struct device *dev)
 	  error (2, err, "device_open(%s)", dev->name);
 	}
 
-      err = device_set_filter (edev->ether_port, ports_get_right (edev->readpt),
-			       MACH_MSG_TYPE_MAKE_SEND, 0,
-			       ether_filter, ether_filter_len);
-      if (err)
-	error (2, err, "device_set_filter on %s", dev->name);
+      ethernet_set_filter (edev, dev->name);
     }
 
   /* Every open leaves exactly one TX consumer running. On the
