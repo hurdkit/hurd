@@ -203,12 +203,15 @@ ports_manage_port_operations_multithread (struct port_bucket *bucket,
 	    }
 	  else
 	    {
-	      mach_port_seqno_t cancel_threshold =
-		__atomic_load_n (&pi->cancel_threshold, __ATOMIC_SEQ_CST);
-
-	      if (inp->msgh_seqno < cancel_threshold)
-		hurd_thread_cancel (link.thread);
-
+	      /* Do not cancel at entry based on cancel_threshold.
+		 Sequence numbers come from this port's own delivery
+		 counter, so any request queued before an interrupt
+		 compares below the threshold -- including live ones
+		 from clients that never interrupted.  Cancelling
+		 those handlers before they run hangs their clients;
+		 dead clients are still covered by the notification
+		 machinery, and interrupt_operation still records via
+		 _ports_record_interruption. */
 	      status = demuxer (inp, outheadp);
 	      ports_end_rpc (pi, &link);
 	    }
