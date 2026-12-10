@@ -215,9 +215,15 @@ S_proc_child (struct proc *parentp,
   if (!parentp)
     return EOPNOTSUPP;
 
+  /* task_find rejects zombies; allow a pending dead child
+     through so its deferred alert reaches the true parent. */
   childp = task_find (childt);
   if (!childp)
-    return ESRCH;
+    {
+      childp = task_find_allow_zombie (childt);
+      if (!childp || !childp->p_alert_pending)
+	return ESRCH;
+    }
 
   if (childp->p_parentset)
     return EBUSY;
@@ -305,6 +311,9 @@ S_proc_child (struct proc *parentp,
 			    childp->p_parent->p_pid, childp->p_pgrp->pg_pgid,
 			    !childp->p_pgrp->pg_orphcnt);
   childp->p_parentset = 1;
+
+  /* Deliver any alert deferred while parked under init. */
+  alert_parent_if_pending (childp);
 
   /* If these are not set in the child, it was probably fork(2)ed.  If
      so, it inherits the values of its parent.  */
@@ -1147,8 +1156,32 @@ process_has_exited (struct proc *p)
       reparent_to->p_ochild = p->p_ochild;
       p->p_ochild->p_prevsib = &reparent_to->p_ochild;
 
+      /* Alert each dead child individually.  Stop at the
+	 splice point so REPARENT_TO's own children are not
+	 re-alerted.  Pending children come through
+	 alert_parent_if_pending, which follows the new
+	 p_parent and charges there for the first time.
+	 Already-alerted children were charged to P at death;
+	 alerting them again would charge nt_to a second
+	 time, so only wake REPARENT_TO for them. */
       if (isdead)
-	alert_parent (reparent_to);
+	{
+	  struct proc *cp;
+	  struct proc *end = tp->p_sib;
+
+	  for (cp = p->p_ochild; cp != end; cp = cp->p_sib)
+	    {
+	      if (!cp->p_dead)
+		continue;
+	      if (cp->p_alert_pending)
+		alert_parent_if_pending (cp);
+	      else if (reparent_to->p_waiting)
+		{
+		  pthread_cond_broadcast (&reparent_to->p_wakeup);
+		  reparent_to->p_waiting = 0;
+		}
+	    }
+	}
     }
 
   /* If an operation is in progress for this process, cause it
@@ -1420,10 +1453,16 @@ static void
 rollback_new_proc (struct proc *childp, int namespace_copied)
 {
   if (childp->p_dead)
-    /* process_has_exited()/complete_exit() already tore this
-       record down (or will, via the parent's wait); touching it
-       again would be a use-after-free / double-free.  */
-    return;
+    {
+      /* Deliver any deferred alert first, or the parking
+	 parent never learns of the death.  The exit path
+	 already tore the record down (or will, via the
+	 parent's wait); touching it further here would be a
+	 use-after-free / double-free. */
+      if (childp->p_alert_pending)
+	alert_parent_if_pending (childp);
+      return;
+    }
 
   /* Release the ids/login currently installed.  complete_proc()
      took refs on the null ids/login; a partially-successful

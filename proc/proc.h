@@ -83,6 +83,7 @@ struct proc
   unsigned int p_exec:1;	/* has called proc_mark_exec */
   unsigned int p_stopped:1;	/* has called proc_mark_stop */
   unsigned int p_waited:1;	/* stop has been reported to parent */
+  unsigned int p_alert_pending:1; /* parent alert deferred until linked */
   unsigned int p_exiting:1;	/* has called proc_mark_exit */
   unsigned int p_waiting:1;	/* blocked in wait */
   unsigned int p_traced:1;	/* has called proc_mark_traced */
@@ -186,6 +187,7 @@ struct proc *pid_find (int);
 struct proc *pid_find_allow_zombie (int);
 struct proc *task_find (task_t);
 struct proc *task_find_nocreate (task_t);
+struct proc *task_find_allow_zombie (task_t);
 struct pgrp *pgrp_find (int);
 struct proc *reqport_find (mach_port_t);
 struct session *session_find (pid_t);
@@ -210,7 +212,7 @@ error_t namespace_translate_pids (mach_port_t namespace, pid_t *pids, size_t pid
 struct proc *namespace_find_root (struct proc *);
 void process_has_exited (struct proc *);
 void alert_parent (struct proc *);
-void reparent_zombies (struct proc *);
+void alert_parent_if_pending (struct proc *);
 void complete_exit (struct proc *);
 
 void initialize_version_info (void);

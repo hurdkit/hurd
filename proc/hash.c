@@ -76,6 +76,14 @@ task_find_nocreate (task_t task)
   return (!p || p->p_dead) ? 0 : p;
 }
 
+/* Find by task even if dead, without creating a record.
+   For delivering a deferred alert at linkage. */
+struct proc *
+task_find_allow_zombie (task_t task)
+{
+  return hurd_ihash_find (&taskhash, task);
+}
+
 /* Find the process group corresponding to a given pgid. */
 struct pgrp *
 pgrp_find (pid_t pgid)

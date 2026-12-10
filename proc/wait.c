@@ -150,10 +150,25 @@ waiter_cares (pid_t wait_pid, pid_t mypgrp,
 }
 
 /* A process is dying.  Send SIGCHLD to the parent.
-   Wake the parent if it is waiting for us to exit. */
+   Wake the parent if it is waiting for us to exit.
+
+   Unlinked records (p_parentset clear) defer instead of
+   alerting init: the charge and wakeup then land on the
+   true parent at linkage.  Callers hold global_lock. */
 void
 alert_parent (struct proc *p)
 {
+  if (!p->p_parentset)
+    {
+      p->p_alert_pending = 1;
+      if (!p->p_exiting)
+	{
+	  p->p_status = W_EXITCODE (0, SIGKILL);
+	  p->p_sigcode = -1;
+	}
+      return;
+    }
+
   /* We accumulate the aggregate usage stats of all our dead children.  */
   rusage_add (&p->p_parent->p_child_rusage, &p->p_rusage);
   /* ... and descendants.  */
@@ -171,6 +186,46 @@ alert_parent (struct proc *p)
     {
       pthread_cond_broadcast (&p->p_parent->p_wakeup);
       p->p_parent->p_waiting = 0;
+    }
+}
+
+/* Deliver a deferred alert now that P has a parent again
+   (S_proc_child linkage, or reparenting in
+   process_has_exited).  Delivery follows p_parent, so a
+   pending child must come through here, not alert_parent.
+
+   A pending death consumes any stored stop state and must
+   leave p_waited clear, or reap() would refuse the exit
+   as already reported and complete_exit would never run.
+   A stop/continue stored while unlinked is delivered even
+   if reap() already reported it to the parking parent:
+   p_waited alone cannot distinguish that (S_proc_mark_stop
+   clears it), and dropping it would strand the new parent. */
+void
+alert_parent_if_pending (struct proc *p)
+{
+  if (!p->p_alert_pending && (p->p_stopped || p->p_continued))
+    {
+      int stopped = p->p_stopped;
+
+      if (p->p_parent->p_waiting)
+	{
+	  pthread_cond_broadcast (&p->p_parent->p_wakeup);
+	  p->p_parent->p_waiting = 0;
+	}
+      if (!p->p_parent->p_nostopcld)
+	send_signal (p->p_parent->p_msgport, SIGCHLD,
+		     stopped ? CLD_STOPPED : CLD_CONTINUED,
+		     p->p_parent->p_task);
+    }
+
+  if (p->p_alert_pending)
+    {
+      p->p_alert_pending = 0;
+      p->p_stopped = 0;
+      p->p_continued = 0;
+      p->p_parentset = 1;
+      alert_parent (p);
     }
 }
 
@@ -289,6 +344,11 @@ S_proc_mark_stop (struct proc *p,
   p->p_sigcode = sigcode;
   p->p_waited = 0;
 
+  /* Unlinked: deliver the stored stop at linkage instead
+     of consuming it against init. */
+  if (!p->p_parentset)
+    return 0;
+
   if (p->p_parent->p_waiting)
     {
       pthread_cond_broadcast (&p->p_parent->p_wakeup);
@@ -335,6 +395,10 @@ S_proc_mark_cont (struct proc *p)
   p->p_continued = 1;
   p->p_status = __W_CONTINUED;
   p->p_waited = 0;
+
+  /* As in S_proc_mark_stop: defer to linkage while unlinked. */
+  if (!p->p_parentset)
+    return 0;
 
   if (p->p_parent->p_waiting)
     {
