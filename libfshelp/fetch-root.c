@@ -19,9 +19,11 @@
    Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA. */
 
 #include <assert-backtrace.h>
+#include <hurd.h>
 #include <hurd/fsys.h>
 #include <hurd/paths.h>
 #include <hurd/ports.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,15 +32,15 @@
 
 #include "fshelp.h"
 
-error_t
-fshelp_fetch_root (struct transbox *box, void *cookie,
-		   file_t dotdot,
-		   struct iouser *user,
-		   int flags,
-		   fshelp_fetch_root_callback1_t callback1,
-		   fshelp_fetch_root_callback2_t callback2,
-		   retry_type *retry, char *retryname,
-		   file_t *root)
+static error_t
+fetch_root_inner (struct transbox *box, void *cookie,
+		  file_t dotdot,
+		  struct iouser *user,
+		  int flags,
+		  fshelp_fetch_root_callback1_t callback1,
+		  fshelp_fetch_root_callback2_t callback2,
+		  retry_type *retry, char *retryname,
+		  file_t *root)
 {
   error_t err;
   mach_port_t control;
@@ -46,6 +48,9 @@ fshelp_fetch_root (struct transbox *box, void *cookie,
   int i;
 
  start_over:
+
+  /* Consume any pending Hurd cancel; STARTING is clear here.  */
+  hurd_check_cancel ();
 
   if (box->active != MACH_PORT_NULL)
     assert_backtrace ((box->flags & TRANSBOX_STARTING) == 0);
@@ -103,15 +108,24 @@ fshelp_fetch_root (struct transbox *box, void *cookie,
 	  box->flags |= TRANSBOX_WANTED;
 	  cancel = pthread_hurd_cond_wait_np (&box->wakeup, box->lock);
 	  if (cancel)
+	    /* WAITING only: the starter owns STARTING and will clear
+	       it, so EINTR here is safe.  */
 	    return EINTR;
 	  goto start_over;
 	}
       box->flags |= TRANSBOX_STARTING;
       pthread_mutex_unlock (box->lock);
 
+    start_translator:
+
       err = (*callback1) (box->cookie, cookie, &uid, &gid, &argz, &argz_len);
+      if (err == EINTR)
+	/* EINTR clears ss->cancel, so retrying cannot livelock;
+	   STARTING is ours, so finish the handshake instead of
+	   stranding it.  */
+	goto start_translator;
       if (err)
-	goto return_error;
+	goto return_error_unlocked;
 
       ourauth = getauth ();
       if (ourauth == MACH_PORT_NULL)
@@ -123,8 +137,11 @@ fshelp_fetch_root (struct transbox *box, void *cookie,
 	  err = auth_makeauth (ourauth, 0, MACH_MSG_TYPE_COPY_SEND, 0,
 			       uidarray, 1, uidarray, 2,
 			       gidarray, 1, gidarray, 2, &newauth);
+	  if (err == EINTR)
+	    /* As for callback1 above.  */
+	    goto start_translator;
 	  if (err)
-	    goto return_error;
+	    goto return_error_unlocked;
 	}
 
       memset (ports, 0, INIT_PORT_MAX * sizeof (mach_port_t));
@@ -146,6 +163,8 @@ fshelp_fetch_root (struct transbox *box, void *cookie,
 					  ints, INIT_INT_MAX,
 					  uid,
 					  0, &control);
+      /* Do not retry on EINTR: the child task already exists and
+	 would leak.  Fall through as a plain startup failure.  */
       for (i = 0; i <= STDERR_FILENO; i++)
 	mach_port_deallocate (mach_task_self (), fds[i]);
 
@@ -203,6 +222,44 @@ fshelp_fetch_root (struct transbox *box, void *cookie,
     goto start_over;
 
   return err;
+
+  /* Relock: early failures arrive unlocked, and callers unlock
+     unconditionally (e.g. diskfs_nput).  After the return above,
+     so fall-through (lock held) can never reach it.  */
+return_error_unlocked:
+  pthread_mutex_lock (box->lock);
+  goto return_error;
+}
+
+error_t
+fshelp_fetch_root (struct transbox *box, void *cookie,
+		   file_t dotdot,
+		   struct iouser *user,
+		   int flags,
+		   fshelp_fetch_root_callback1_t callback1,
+		   fshelp_fetch_root_callback2_t callback2,
+		   retry_type *retry, char *retryname,
+		   file_t *root)
+{
+  error_t err;
+  int oldstate;
+
+  /* The STARTING owner must clear STARTING and broadcast before
+     returning, or every later lookup hangs.  POSIX cancellation
+     is disabled for the call (deferred to the restore below);
+     libports' hurd_thread_cancel has no disable switch and is
+     handled inside: consumed at start_over, pre-exec EINTR
+     retries, startup EINTR fails via the relock path.  Lock is
+     held on entry and return, may drop during the call.  */
+  if (pthread_setcancelstate (PTHREAD_CANCEL_DISABLE, &oldstate) == 0)
+    {
+      err = fetch_root_inner (box, cookie, dotdot, user, flags,
+			      callback1, callback2, retry, retryname, root);
+      pthread_setcancelstate (oldstate, NULL);
+      return err;
+    }
+  return fetch_root_inner (box, cookie, dotdot, user, flags,
+			   callback1, callback2, retry, retryname, root);
 }
 
 /* A callback function for short-circuited translators.  S_ISLNK and
