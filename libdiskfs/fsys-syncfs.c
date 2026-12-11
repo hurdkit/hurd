@@ -67,12 +67,18 @@ diskfs_S_fsys_syncfs (struct diskfs_control *pi,
   err = args.err;
   if (! diskfs_readonly)
     {
+      /* As in file_syncfs: our own sync and superblock always run,
+	 even when a child translator failed, so a child returning
+	 EOPNOTSUPP does not leave our free counts stale on disk.
+	 clean=0 clears VALID_FS, the safe state on failure. */
       error_t serr = diskfs_sync_everything (wait);
 
       if (serr && !err)
 	err = serr;
-      else if (!err)
-	err = diskfs_set_hypermetadata (wait, 0);
+
+      error_t herr = diskfs_set_hypermetadata (wait, 0);
+      if (herr && !err)
+	err = herr;
     }
 
   pthread_rwlock_unlock (&diskfs_fsys_lock);

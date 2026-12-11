@@ -60,14 +60,23 @@ diskfs_S_file_syncfs (struct protid *cred,
     {
       /* First error wins: a child translator failure recorded above
 	 must not be overwritten by a successful sync of this
-	 filesystem, and hypermetadata is only marked clean when every
-	 sync in the tree succeeded. */
+	 filesystem.  The local sync and its superblock write always
+	 run, even when a child failed: the children here are this
+	 filesystem's own translators, and a child that cannot sync
+	 (EOPNOTSUPP from one without storage, say) must not leave our
+	 superblock counts stale on disk. */
       error_t serr = diskfs_sync_everything (wait);
 
       if (serr && !err)
 	err = serr;
-      else if (!err)
-	err = diskfs_set_hypermetadata (wait, 0);
+
+      /* Flush the superblock (free counts, wtime) and pokes even on
+	 error: with clean=0 this clears VALID_FS instead of leaving
+	 the old (possibly set) flag over a failed sync, which is the
+	 safe state, and the counts reach disk either way. */
+      error_t herr = diskfs_set_hypermetadata (wait, 0);
+      if (herr && !err)
+	err = herr;
       if (err)
 	return err;
     }
