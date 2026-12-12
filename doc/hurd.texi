@@ -3461,9 +3461,10 @@ the individual stores described in @var{name}; for the syntax of
 @deftypefun error_t store_concat_create (@w{struct store * const *@var{stores}}, @w{size_t @var{num_stores}}, @w{int @var{flags}}, @w{struct store **@var{store}})
 Return a new store in @var{store} that concatenates all the stores in
 @var{stores} (@var{num_stores} of them).  The stores in @var{stores} are
-consumed; that is, they will be freed when this store is freed.  The
-@var{stores} @emph{array}, however, is copied, and so should be freed by
-the caller.
+consumed; that is, they will be freed when this store is freed, or
+freed by this function if creation fails.  The @var{stores}
+@emph{array}, however, is copied, and so should be freed by the
+caller.
 @end deftypefun
 
 @subsubsection @code{ileave} store
@@ -3497,8 +3498,9 @@ Return a new store in @var{store} that interleaves all the stores in
 @var{stripes} (@var{num_stripes} of them) every @var{interleave} bytes;
 @var{interleave} must be an integer multiple of each stripe's block
 size.  The stores in @var{stripes} are consumed; that is, they will be
-freed when this store is freed.  The @var{stripes} @emph{array},
-however, is copied, and so should be freed by the caller.
+freed when this store is freed, or freed by this function if creation
+fails.  The @var{stripes} @emph{array}, however, is copied, and so
+should be freed by the caller.
 @end deftypefun
 
 @subsubsection @code{mvol} store

@@ -22,8 +22,6 @@
 #include <string.h>
 
 #include "store.h"
-
-extern long lcm (long p, long q);
 
 /* Return ADDR adjust for any block size difference between STORE and
    STRIPE.  We assume that STORE's block size is no less than STRIPE's.  */
@@ -73,6 +71,62 @@ stripe_sync (struct store *store)
     }
 
   return err;
+}
+
+/* Free every store consumed by a failed stripe creation.  */
+static void
+stripe_free_children (struct store *const *stores, size_t num_stores)
+{
+  size_t i;
+
+  if (! stores)
+    return;
+  for (i = 0; i < num_stores; i++)
+    store_free (stores[i]);
+}
+
+/* Confirm STORES is a non-NULL array of non-NULL, pairwise
+   distinct stores with nonzero power-of-two block sizes, returning
+   their common block size in *BLOCK_SIZEP.  The callers consume
+   (free) the stores on every failure path, so a store listed
+   twice would be freed twice; distinctness rejects that here.
+   All stores made through _store_create have power-of-two block
+   sizes, for which the lcm is simply the largest; hand-built
+   stores with other sizes cannot be given a power-of-two common
+   block size, so reject them here instead of failing later in
+   _store_create against the same check.  A zero-element list
+   yields a common block size of 1, leaving each caller's existing
+   empty-list handling unchanged.  Zero-length VLA runs arrays
+   are likewise left to _store_create/store_set_runs, whose
+   malloc(0) behavior is part of that path's existing contract.  */
+static error_t
+stripe_validate_stores (struct store *const *stores, size_t num_stores,
+			size_t *block_sizep)
+{
+  size_t i, j;
+  size_t block_size = 1;
+
+  if (num_stores && ! stores)
+    return EINVAL;
+
+  for (i = 0; i < num_stores; i++)
+    {
+      size_t bs;
+
+      if (! stores[i])
+	return EINVAL;
+      for (j = 0; j < i; j++)
+	if (stores[j] == stores[i])
+	  return EINVAL;
+      bs = stores[i]->block_size;
+      if (bs == 0 || (bs & (bs - 1)) != 0)
+	return EINVAL;
+      if (bs > block_size)
+	block_size = bs;
+    }
+
+  *block_sizep = block_size;
+  return 0;
 }
 
 error_t
@@ -192,8 +246,9 @@ STORE_STD_CLASS (concat);
 /* Return a new store in STORE that interleaves all the stores in STRIPES
    (NUM_STRIPES of them) every INTERLEAVE bytes; INTERLEAVE must be an
    integer multiple of each stripe's block size.  The stores in STRIPES are
-   consumed -- that is, will be freed when this store is (however, the
-   *array* STRIPES is copied, and so should be freed by the caller).  */
+   consumed -- that is, will be freed when this store is, or freed by this
+   function if creation fails (however, the *array* STRIPES is copied, and
+   so should be freed by the caller).  */
 error_t
 store_ileave_create (struct store *const *stripes, size_t num_stripes,
 		     store_offset_t interleave, int flags,
@@ -201,17 +256,28 @@ store_ileave_create (struct store *const *stripes, size_t num_stripes,
 {
   size_t i;
   error_t err;
-  size_t block_size = 1;
+  size_t block_size;
   store_offset_t min_end = 0;
   struct store_run runs[num_stripes];
   int common_flags = STORE_BACKEND_FLAGS;
 
-  /* Find a common block size.  */
-  for (i = 0; i < num_stripes; i++)
-    block_size = lcm (block_size, stripes[i]->block_size);
+  err = stripe_validate_stores (stripes, num_stripes, &block_size);
+  if (err)
+    {
+      stripe_free_children (stripes, num_stripes);
+      return err;
+    }
 
-  if (interleave < block_size || (interleave % block_size) != 0)
-    return EINVAL;
+  /* interleave is signed; a negative value would convert to a huge
+     unsigned in the comparison below and could pass the modulo
+     test, producing negative run lengths.  Reject it here.  */
+  if (interleave <= 0 || interleave < block_size
+      || (interleave % block_size) != 0)
+    {
+      /* creation failed; we consumed the stripes */
+      stripe_free_children (stripes, num_stripes);
+      return EINVAL;
+    }
 
   interleave /= block_size;
 
@@ -244,29 +310,40 @@ store_ileave_create (struct store *const *stripes, size_t num_stripes,
 
       err = store_set_children (*store, stripes, num_stripes);
       if (err)
-	store_free (*store);
+	{
+	  /* set_children failed: parent has no children yet */
+	  store_free (*store);
+	  stripe_free_children (stripes, num_stripes);
+	}
     }
+  else
+    /* _store_create failed; parent never took the stripes */
+    stripe_free_children (stripes, num_stripes);
 
   return err;
 }
 
 /* Return a new store in STORE that concatenates all the stores in STORES
-   (NUM_STORES of them).  The stores in STRIPES are consumed -- that is, will
-   be freed when this store is (however, the *array* STRIPES is copied, and
-   so should be freed by the caller).  */
+   (NUM_STORES of them).  The stores in STORES are consumed -- that is, will
+   be freed when this store is, or freed by this function if creation
+   fails (however, the *array* STORES is copied, and so should be freed by
+   the caller).  */
 error_t
 store_concat_create (struct store * const *stores, size_t num_stores,
 		     int flags, struct store **store)
 {
   size_t i;
   error_t err;
-  size_t block_size = 1;
+  size_t block_size;
   int common_flags = STORE_BACKEND_FLAGS;
   struct store_run runs[num_stores];
 
-  /* Find a common block size.  */
-  for (i = 0; i < num_stores; i++)
-    block_size = lcm (block_size, stores[i]->block_size);
+  err = stripe_validate_stores (stores, num_stores, &block_size);
+  if (err)
+    {
+      stripe_free_children (stores, num_stores);
+      return err;
+    }
 
   for (i = 0; i < num_stores; i++)
     {
@@ -283,13 +360,23 @@ store_concat_create (struct store * const *stores, size_t num_stores,
       err = store_set_children (*store, stores, num_stores);
       if (! err)
 	{
+	  /* children now owned by *store */
 	  err = store_children_name (*store, &(*store)->name);
 	  if (err == EINVAL)
 	    err = 0;		/* Can't find a name; deal. */
+	  if (err)
+	    store_free (*store);
 	}
-      if (err)
-	store_free (*store);
+      else
+	{
+	  /* set_children failed: *store has no children yet */
+	  store_free (*store);
+	  stripe_free_children (stores, num_stores);
+	}
     }
+  else
+    /* _store_create failed; parent never took the stores */
+    stripe_free_children (stores, num_stores);
 
   return err;
 }
@@ -308,13 +395,10 @@ store_concat_open (const char *name, int flags,
     store_open_children (name, flags, classes, &stores, &num_stores);
   if (! err)
     {
+      /* concat_create consumes the children on success and on failure;
+	 only the array itself is ours to free */
       err = store_concat_create (stores, num_stores, flags, store);
-      if (err)
-	{
-	  size_t k;
-	  for (k = 0; k < (*store)->num_children; k++)
-	    store_free ((*store)->children[k]);
-	}
+      free (stores);
     }
   return err;
 }

@@ -224,6 +224,7 @@ error_t store_create (file_t source, int flags,
 		      const struct store_class *const *classes,
 		      struct store **store);
 
+/* Free STORE and its children recursively.  A NULL STORE is a no-op.  */
 void store_free (struct store *store);
 
 /* Open the file NAME, and return a new store in STORE, which refers to the
@@ -431,16 +432,18 @@ error_t store_unknown_decode (struct store_enc *enc,
 /* Return a new store in STORE that interleaves all the stores in STRIPES
    (NUM_STRIPES of them) every INTERLEAVE bytes; INTERLEAVE must be an
    integer multiple of each stripe's block size.  The stores in STRIPES are
-   consumed -- that is, will be freed when this store is (however, the
-   *array* STRIPES is copied, and so should be freed by the caller).  */
+   consumed -- that is, will be freed when this store is, or freed by this
+   function if creation fails (however, the *array* STRIPES is copied, and
+   so should be freed by the caller).  */
 error_t store_ileave_create (struct store * const *stripes, size_t num_stripes,
 			     store_offset_t interleave, int flags,
 			     struct store **store);
 
 /* Return a new store in STORE that concatenates all the stores in STORES
-   (NUM_STORES of them).  The stores in STRIPES are consumed -- that is, will
-   be freed when this store is (however, the *array* STRIPES is copied, and
-   so should be freed by the caller).  */
+   (NUM_STORES of them).  The stores in STORES are consumed -- that is, will
+   be freed when this store is, or freed by this function if creation
+   fails (however, the *array* STORES is copied, and so should be freed by
+   the caller).  */
 error_t store_concat_create (struct store * const *stores, size_t num_stores,
 			     int flags, struct store **store);
 

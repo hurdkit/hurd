@@ -19,8 +19,19 @@
    Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111, USA. */
 
 #include <malloc.h>
+#include <limits.h>
 
 #include "store.h"
+
+/* Upper bound on block sizes _store_create accepts.  _store_derive
+   already requires the block size to divide vm_page_size (its
+   second assert), so nothing above the page size can ever have
+   produced a working store; this cap only needs to stay above
+   that, keeping sizes whose int-shift log2 loop would overflow
+   (at or above 2^31) out of _store_create.  Device record sizes
+   reported by drivers are the one unbounded source of block
+   sizes, and they were already subject to the derive bound.  */
+#define STORE_MAX_DERIVABLE_BLOCK_SIZE ((size_t)1 << (CHAR_BIT * sizeof (int) - 2))
 
 /* Allocate a new store structure with meths METHS, and the various other
    fields initialized to the given parameters.  */
@@ -30,8 +41,10 @@ _store_create (const struct store_class *class,
 	       const struct store_run *runs, size_t num_runs,
 	       store_offset_t end, struct store **store)
 {
-  if ((block_size & (block_size - 1)) || (block_size == 0 && num_runs > 0))
-    return EINVAL;		/* block size not a power of two.  */
+  if ((block_size & (block_size - 1)) || (block_size == 0 && num_runs > 0)
+      || block_size > STORE_MAX_DERIVABLE_BLOCK_SIZE)
+    return EINVAL;		/* block size not a power of two (or too large
+				   for _store_derive).  */
   else
     {
       struct store *new = malloc (sizeof (struct store));
@@ -78,9 +91,14 @@ _store_create (const struct store_class *class,
 void
 store_free (struct store *store)
 {
-  int k;
+  size_t k;
 
-  if (store->class->cleanup)
+  /* NULL is accepted so cleanup loops over partially built arrays
+     stay simple; all existing callers pass a live store. */
+  if (! store)
+    return;
+
+  if (store->class && store->class->cleanup)
     (*store->class->cleanup) (store);
 
   for (k = 0; k < store->num_children; k++)
