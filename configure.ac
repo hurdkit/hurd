@@ -383,6 +383,33 @@ AC_SUBST([HAVE_LIBACPICA])
 AC_SUBST([libacpica_CFLAGS])
 AC_SUBST([libacpica_LIBS])
 
+dnl GNOME / D-Bus integration: detect the freedesktop stack so that the
+dnl `dbus' and `gnome' subdirectories can be built when available.
+AC_ARG_ENABLE([gnome],
+  [AS_HELP_STRING([--enable-gnome], [build GNOME/D-Bus integration (dbus, gnome)])],
+  [],
+  [enable_gnome=no])
+
+AS_IF([test "x$enable_gnome" = xyes], [
+  PKG_CHECK_MODULES([dbus], [dbus-1],
+    [HAVE_LIBDBUS=yes], [HAVE_LIBDBUS=no])
+  PKG_CHECK_MODULES([glib], [glib-2.0 gio-2.0],
+    [HAVE_GLIB=yes], [HAVE_GLIB=no])
+  PKG_CHECK_MODULES([gtk], [gtk+-3.0],
+    [HAVE_GTK=yes], [HAVE_GTK=no])
+], [
+  HAVE_LIBDBUS=no
+  HAVE_GLIB=no
+  HAVE_GTK=no
+])
+AC_SUBST([HAVE_LIBDBUS])
+AC_SUBST([HAVE_GLIB])
+AC_SUBST([HAVE_GTK])
+AC_SUBST([dbus_LIBS])
+AC_SUBST([dbus_CFLAGS])
+AC_SUBST([glib_LIBS])
+AC_SUBST([glib_CFLAGS])
+
 AC_CONFIG_FILES([config.make ${makefiles} daemons/runsystem.hurd.sh])
 AC_OUTPUT
 

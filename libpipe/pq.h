@@ -25,6 +25,8 @@
 #include <stddef.h>		/* for size_t */
 #include <string.h>
 #include <mach/mach.h>
+#include <mach_init.h>		/* mach_task_self, vm_page_size, round_page... */
+#include <mach/mach_port.h>	/* mach_port_deallocate... */
 #include <features.h>
 
 #ifdef PQ_DEFINE_EI

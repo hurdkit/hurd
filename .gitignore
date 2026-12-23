@@ -25,3 +25,4 @@ autom4te.cache/
 /doc/hurd.toc
 /doc/hurd.tp
 /doc/hurd.vr
+build-riscv64/

@@ -62,7 +62,11 @@ ftp_conn_unix_pasv_addr (struct ftp_conn *conn, const char *txt,
       if (! *addr)
 	return ENOMEM;
 
+#if defined(__GNU__)
+      /* BSD-derived socket stacks (including the Hurd's) have a sa_len
+	 member; Linux's struct sockaddr does not.  */
       (*addr)->sa_len = sizeof (struct sockaddr_in);
+#endif
       (*addr)->sa_family = AF_INET;
 
       a = (unsigned char *)&((struct sockaddr_in *)*addr)->sin_addr.s_addr;
@@ -304,7 +308,8 @@ drwxrwxrwt   7 34       archive       512 May  1 14:28 /tmp
 
   memset (stat, 0, sizeof *stat);
 
-#ifdef FSTYPE_FTP
+#if defined(FSTYPE_FTP) && defined(__GNU__)
+  /* st_fstype only exists in the Hurd's struct stat.  */
   stat->st_fstype = FSTYPE_FTP;
 #endif
 
@@ -422,7 +427,8 @@ drwxrwxrwt   7 34       archive       512 May  1 14:28 /tmp
       p = e;
     }
 
-#ifdef HAVE_STAT_ST_AUTHOR
+#if defined(HAVE_STAT_ST_AUTHOR) && defined(__GNU__)
+  /* st_author only exists in the Hurd's struct stat.  */
   stat->st_author = stat->st_uid;
 #endif
 
