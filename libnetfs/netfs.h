@@ -215,6 +215,11 @@ error_t netfs_attempt_syncfs (struct iouser *cred, int wait);
 error_t netfs_attempt_lookup (struct iouser *user, struct node *dir,
 			      const char *name, struct node **np);
 
+/* The flags (O_*) of the dir_lookup request currently being served on
+   this thread, published around netfs_attempt_lookup.  Translators
+   whose lookup hook needs the raw-intent bit (O_NOTRANS) read this.  */
+int netfs_lookup_flags (void);
+
 /* The user must define this function.  Delete NAME in DIR (which is
    locked) for USER.  */
 error_t netfs_attempt_unlink (struct iouser *user, struct node *dir,

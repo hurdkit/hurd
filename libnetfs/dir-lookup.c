@@ -27,6 +27,14 @@
 #include "callbacks.h"
 #include "misc.h"
 
+/* See netfs.h: netfs_lookup_flags.  */
+__thread int __netfs_lookup_flags;
+int
+netfs_lookup_flags (void)
+{
+  return __netfs_lookup_flags;
+}
+
 kern_return_t
 netfs_S_dir_lookup (struct protid *dircred,
 		    const_string_t filename,
@@ -172,8 +180,16 @@ netfs_S_dir_lookup (struct protid *dircred,
 	    netfs_nref (np);
 	  }
       else
-	/* Attempt a lookup on the next pathname component. */
-	err = netfs_attempt_lookup (dircred->user, dnp, filename, &np);
+	/* Attempt a lookup on the next pathname component.  Publish the
+	   request's flags in a thread-local around the hook: translators
+	   (overlayfs) need the raw-intent bit (O_NOTRANS) their lookup
+	   hook signature cannot receive.  */
+	{
+	  int saved_lookup_flags = __netfs_lookup_flags;
+	  __netfs_lookup_flags = flags;
+	  err = netfs_attempt_lookup (dircred->user, dnp, filename, &np);
+	  __netfs_lookup_flags = saved_lookup_flags;
+	}
 
       /* At this point, DNP is unlocked */
 
