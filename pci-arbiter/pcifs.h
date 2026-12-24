@@ -33,6 +33,8 @@
 
 #include <netfs_impl.h>
 
+#include "pci-bar.h"
+
 /* Size of a directory entry name */
 #ifndef NAME_SIZE
 #define NAME_SIZE 16
@@ -91,6 +93,11 @@ struct pcifs_dirent
    * Only for entries having a full B/D/F address.
    */
   struct pci_device *device;
+
+  /*
+   * The base address registers, for the config file of a device
+   */
+  struct pci_bars bars;
 
   /*
    * Array of addresses where regions are mapped

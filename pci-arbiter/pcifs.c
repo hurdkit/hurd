@@ -307,9 +307,12 @@ create_fs_tree (struct pcifs * fs)
       err =
 	create_dir_entry (device->domain, device->bus, device->dev,
 			  device->func, device->device_class, entry_name,
-			  func_parent, e_stat, 0, device, e++);
+			  func_parent, e_stat, 0, device, e);
       if (err)
 	return err;
+
+      /* A function whose registers cannot be read is not emulated.  */
+      pci_bars_init (e++, fs->params.next_task != MACH_PORT_NULL);
 
       /* Create regions entries */
       for (j = 0; j < 6; j++)
