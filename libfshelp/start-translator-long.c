@@ -30,6 +30,10 @@
 #include <string.h>
 #include <assert-backtrace.h>
 #include "fshelp.h"
+
+/* How often, in milliseconds, the wait for a starting translator looks
+   whether its thread has been cancelled.  */
+#define STARTUP_SLICE 1000
 
 
 /* The data passed in the various messages we're interested in.  */
@@ -55,7 +59,8 @@ struct fsys_startup_reply
    translator on NODE (timing out after TIMEOUT milliseconds), and return a
    send right for the resulting fsys control port in CONTROL.  If a no-senders
    notification is received on PORT, then it will be assumed that the
-   translator died, and EDIED will be returned.  If an error occurs, the
+   translator died, and EDIED will be returned.  If the calling thread is
+   cancelled while it waits, EINTR is returned.  If an error occurs, the
    error code is returned, otherwise 0.  */
 static error_t
 service_fsys_startup (fshelp_open_fn_t underlying_open_fn, void *cookie,
@@ -127,10 +132,33 @@ service_fsys_startup (fshelp_open_fn_t underlying_open_fn, void *cookie,
   request;
   struct fsys_startup_reply reply;
 
-  /* Wait for the fsys_startup message...  */
-  err = mach_msg (&request.head, (MACH_RCV_MSG | MACH_RCV_INTERRUPT
-				  | (timeout ? MACH_RCV_TIMEOUT : 0)),
-		  0, sizeof(request), port, timeout, MACH_PORT_NULL);
+  /* Wait for the fsys_startup message...  hurd_thread_cancel interrupts
+     interruptible RPCs only and leaves a plain receive alone, so wait in
+     slices and look for a cancellation in between.  A server which holds
+     back new requests, as before a shutdown, cancels the running ones and
+     waits for them; the translator may need one of the held requests
+     before it can send this message.  */
+  for (;;)
+    {
+      mach_msg_timeout_t slice = STARTUP_SLICE;
+
+      if (hurd_check_cancel ())
+	return EINTR;
+
+      if (timeout && timeout < slice)
+	slice = timeout;
+      err = mach_msg (&request.head, (MACH_RCV_MSG | MACH_RCV_INTERRUPT
+				      | MACH_RCV_TIMEOUT),
+		      0, sizeof(request), port, slice, MACH_PORT_NULL);
+      if (err != MACH_RCV_TIMED_OUT)
+	break;
+      if (timeout)
+	{
+	  timeout -= slice;
+	  if (! timeout)
+	    break;
+	}
+    }
   if (err)
     return err;
 
