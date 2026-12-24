@@ -2021,6 +2021,15 @@ kern_return_t S_term_on_pty
 
 /* Mach host emulation.  */
 
+/* This pseudo-host does not implement task_max_priority.  Let glibc
+   retry with task_priority, which enforces the existing task ceiling.  */
+kern_return_t
+S_task_max_priority (mach_port_t host, mach_port_t task, int priority,
+                     boolean_t set_priority, boolean_t change_threads)
+{
+  return MIG_BAD_ID;
+}
+
 kern_return_t
 S_vm_set_default_memory_manager (mach_port_t host_priv,
                                  mach_port_t *default_manager)
