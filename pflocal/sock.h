@@ -42,6 +42,8 @@ struct sock_user
 struct sock
 {
   int refs;
+  /* How many of the references are ports which users hold.  */
+  int users;
   pthread_mutex_t lock;
 
   /* What kind of socket this is.  */

@@ -115,6 +115,7 @@ sock_create (struct pipe_class *pipe_class, mode_t mode, struct sock **sock)
   pipe_add_reader (new->read_pipe);
 
   new->refs = 0;
+  new->users = 0;
   new->flags = 0;
   new->write_pipe = NULL;
   new->req_write_limit = 0;
@@ -186,7 +187,29 @@ static void
 sock_user_clean (void *vuser)
 {
   struct sock_user *user = vuser;
-  sock_deref (user->sock);
+  struct sock *sock = user->sock;
+  struct connq *listen_queue = NULL;
+
+  pthread_mutex_lock (&sock->lock);
+  if (--sock->users == 0)
+    listen_queue = sock->listen_queue;
+  pthread_mutex_unlock (&sock->lock);
+
+  if (listen_queue)
+    /* Nobody can accept on SOCK any more.  The connects which wait are
+       refused, and those already queued lose their peer.  */
+    {
+      struct sock *server;
+
+      connq_close (listen_queue);
+      while ((server = connq_take (listen_queue)))
+	{
+	  sock_free (server);
+	  sock_deref (sock);	/* The reference the request held.  */
+	}
+    }
+
+  sock_deref (sock);
 }
 
 /* Return a new user port on SOCK in PORT.  */
@@ -205,6 +228,7 @@ sock_create_port (struct sock *sock, mach_port_t *port)
 
   pthread_mutex_lock (&sock->lock);
   sock->refs++;
+  sock->users++;
   pthread_mutex_unlock (&sock->lock);
 
   user->sock = sock;

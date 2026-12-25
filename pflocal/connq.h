@@ -57,6 +57,12 @@ error_t connq_connect_complete (struct connq *cq, struct sock *sock);
 /* Follow up to connq_connect.  Cancel the connect.  */
 void connq_connect_cancel (struct connq *cq);
 
+/* No listener will come any more: refuse waiting and later connects.  */
+void connq_close (struct connq *cq);
+
+/* The socket of the next queued request, or NULL.  Does not wait.  */
+struct sock *connq_take (struct connq *cq);
+
 /* Set CQ's queue length to LENGTH.  Any sockets already waiting for a
    connections that are past the new length remain.  */
 error_t connq_set_length (struct connq *cq, int length);

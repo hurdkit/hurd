@@ -146,17 +146,27 @@ S_socket_connect (struct sock_user *user, struct addr *addr)
 							server);
 			  if (err)
 			    {
-			      /* Allocation failure: the request was not
-				 queued, so tear the server socket down
-				 and let the generic cancel below run.
-				 deref stays 0 because connq_connect_cancel
-				 has not consumed the connector slot yet;
-				 restore it so the peer ref is released. */
+			      /* The request was not queued, for lack of memory
+				 or because the queue has closed: tear the
+				 server socket down and let the generic cancel
+				 below run.  deref stays 0 because
+				 connq_connect_cancel has not consumed the
+				 connector slot yet; restore it so the peer
+				 ref is released. */
 			      sock_shutdown (server,
 					     PFLOCAL_SOCK_SHUTDOWN_READ
 					     | PFLOCAL_SOCK_SHUTDOWN_WRITE);
 			      sock_free (server);
 			      deref = 1;
+			      if (err == ECONNREFUSED)
+				{
+				  /* The queue closed after we had our place.
+				     SOCK is connected by now and could not try
+				     again: leave it as a queued request is
+				     left, reading the end of the stream.  */
+				  connq_connect_cancel (peer->listen_queue);
+				  err = 0;
+				}
 			    }
 			}
 		      else
