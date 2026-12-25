@@ -429,14 +429,18 @@ try_lookup (struct protid *dircred,
 	{
 	  /* Handle normal nodes */
 	  filename = nextname;
-	  diskfs_nrele (dnp);
 	  if (!lastcomp)
 	    {
+	      /* Dropping the last reference to DNP locks it, and NP, its
+		 entry, is locked: others take a directory's lock before
+		 those of its entries.  */
+	      pthread_mutex_unlock (&np->lock);
+	      diskfs_nrele (dnp);
+	      pthread_mutex_lock (&np->lock);
 	      dnp = np;
 	      np = 0;
 	    }
-	  else
-	    dnp = 0;
+	  /* Else NP is the result, and DNP is released after it.  */
 	}
     }
   while (filename && *filename);
