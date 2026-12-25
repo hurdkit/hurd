@@ -527,21 +527,6 @@ xdr_decode_fattr (int *p, struct stat *st)
 
 }
 
-/* Decode *P into a string, stored at BUF; return the address
-   of the following data.  */
-int *
-xdr_decode_string (int *p, char *buf)
-{
-  int len;
-
-  len = ntohl (*p);
-  p++;
-  memcpy (buf, p, len);
-  buf[len] = '\0';
-  return p + INTSIZE (len);
-}
-
-
 /* Set up an RPC for procedure RPC_PROC for talking to the NFS server.
    Allocate storage with malloc and point *BUFP at it; caller must
    free this when done.  Initialize RPC credential information with

@@ -1578,6 +1578,8 @@ netfs_attempt_readlink (struct iouser *cred, struct node *np,
   int *p;
   void *rpcbuf;
   error_t err;
+  /* BUF has room for this many bytes.  The reply can bring another size.  */
+  size_t size = np->nn_stat.st_size;
 
   if (np->nn->dtrans == SYMLINK)
     {
@@ -1600,7 +1602,21 @@ netfs_attempt_readlink (struct iouser *cred, struct node *np,
       if (protocol_version == 3)
 	p = process_returned_stat (np, p, 0);
       if (!err)
-	p = xdr_decode_string (p, buf);
+	{
+	  size_t len = ntohl (*p);
+
+	  p++;
+	  /* The server can send anything.  A reply holds no more than READ_SIZE
+	     bytes of data.  */
+	  if (len > size || len > read_size)
+	    err = EIO;
+	  else
+	    {
+	      memcpy (buf, p, len);
+	      if (len < size)
+		buf[len] = '\0';
+	    }
+	}
     }
 
   free (rpcbuf);
