@@ -32,6 +32,12 @@ OBJS = $(SRCS:.c=.o) $(MIGSTUBS)
 HURDLIBS = ihash ports shouldbeinlibc
 LDLIBS = -lpthread
 
+# proc wires what is mapped when it starts, with every page of the initial
+# stack that exec allocates.  GNU ld records -z stack-size in
+# PT_GNU_STACK p_memsz, which exec honors as the initial stack size.
+INITIAL_STACK_SIZE = 1048576
+proc-LDFLAGS = -Wl,-z,stack-size=$(INITIAL_STACK_SIZE)
+
 include ../Makeconf
 
 mutated_ourmsg_U.h: ourmsg_U.h

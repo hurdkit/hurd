@@ -30,6 +30,7 @@
 #include <error.h>
 #include <version.h>
 #include <pids.h>
+#include <wire.h>
 
 #include "proc.h"
 #include "gnumach_U.h"
@@ -269,6 +270,16 @@ main (int argc, char **argv, char **envp)
   err = increase_priority ();
   if (err && err != EPERM)
     error (0, err, "Increasing priority failed");
+
+  /* Only we can end a program whose signal thread faults.  If that is the
+     file system which our program and the C library come from, we must not
+     need a page of them first.  What we allocate later does not come from
+     there, and stays pageable: each process that waits for a child holds one
+     of our threads, and threads do not end, so their stacks would be wired
+     for good.  */
+  err = wire_segment (0, (vm_size_t) -1);
+  if (err)
+    error (0, err, "Wiring memory failed");
 
   /* Find the kernel.  */
   if (MACH_PORT_VALID (kernel_task))
