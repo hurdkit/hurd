@@ -208,6 +208,17 @@ fshelp_fetch_root (struct transbox *transbox, void *cookie,
 		   fshelp_fetch_root_callback2_t callback2,
 		   retry_type *retry, char *retryname, mach_port_t *root);
 
+/* The longest target of a symlink which a lookup reads.  Anybody can make
+   longer ones, and a damaged disk or a remote server can claim any size.  */
+#define FSHELP_SYMLINK_MAX	65536
+
+/* Append SEP and REST to RETRY_NAME, the string_t in which a lookup returns
+   the name to go on with.  Return ENAMETOOLONG, and leave RETRY_NAME alone,
+   if it has no room for them.  */
+error_t
+fshelp_extend_retry_name (char *retry_name, const char *sep,
+			  const char *rest);
+
 void
 fshelp_transbox_init (struct transbox *transbox,
 		      pthread_mutex_t *lock,

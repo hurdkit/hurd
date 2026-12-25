@@ -77,8 +77,12 @@ diskfs_S_file_get_translator (struct protid *cred,
   else if (S_ISLNK (np->dn_stat.st_mode))
     {
       unsigned int len = sizeof _HURD_SYMLINK + np->dn_stat.st_size + 1;
-      mach_msg_type_number_t amt;
       assert_backtrace (diskfs_shortcut_symlink);
+      if (np->dn_stat.st_size > FSHELP_SYMLINK_MAX)
+	{
+	  err = ENAMETOOLONG;
+	  goto out;
+	}
       if (len > *translen)
 	{
 	  *trans = mmap (0, len, PROT_READ|PROT_WRITE, MAP_ANON, 0, 0);
@@ -90,16 +94,7 @@ diskfs_S_file_get_translator (struct protid *cred,
 	}
       memcpy (*trans, _HURD_SYMLINK, sizeof _HURD_SYMLINK);
 
-      if (diskfs_read_symlink_hook)
-	err = (*diskfs_read_symlink_hook) (np,
-					     *trans + sizeof _HURD_SYMLINK);
-      if (!diskfs_read_symlink_hook || err == EINVAL)
-	{
-	  err = diskfs_node_rdwr (np, *trans + sizeof _HURD_SYMLINK,
-				    0, np->dn_stat.st_size, 0, cred, &amt);
-	  if (!err)
-	    assert_backtrace (amt == np->dn_stat.st_size);
-	}
+      err = _diskfs_read_symlink (np, *trans + sizeof _HURD_SYMLINK, cred);
       if (!err)
 	{
 	  (*trans)[sizeof _HURD_SYMLINK + np->dn_stat.st_size] = '\0';

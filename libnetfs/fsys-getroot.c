@@ -92,9 +92,15 @@ netfs_S_fsys_getroot (struct netfs_control *pt,
 
   if (type == S_IFLNK && !(flags & (O_NOLINK | O_NOTRANS)))
     {
-      char pathbuf[netfs_root_node->nn_stat.st_size + 1];
+      string_t pathbuf;
 
-      err = netfs_attempt_readlink (cred, netfs_root_node, pathbuf);
+      if (netfs_root_node->nn_stat.st_size >= sizeof pathbuf)
+	err = ENAMETOOLONG;
+      else
+	{
+	  err = netfs_attempt_readlink (cred, netfs_root_node, pathbuf);
+	  pathbuf[netfs_root_node->nn_stat.st_size] = '\0';
+	}
 
       if (err)
 	goto out;

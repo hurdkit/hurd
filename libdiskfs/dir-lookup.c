@@ -18,6 +18,7 @@
 
 #include "diskfs.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <fcntl.h>
 #include <string.h>
 #include <sys/file.h>
@@ -43,6 +44,7 @@ try_lookup (struct protid *dircred,
   struct node *dnp;
   struct node *np;
   int nsymlinks = 0;
+  char *linktext = NULL;	/* what FILENAME points into after a link */
   char *nextname;
   char *relpath;
   error_t err = 0;
@@ -51,7 +53,6 @@ try_lookup (struct protid *dircred,
   int newnode = 0;
   struct dirstat *ds = 0;
   int mustbedir = 0;
-  mach_msg_type_name_t amt;
   int type;
   struct protid *newpi = 0;
   struct peropen *newpo = 0;
@@ -161,11 +162,11 @@ try_lookup (struct protid *dircred,
 		  *do_retry = FS_RETRY_REAUTH;
 		  *retry_port = dircred->po->shadow_root_parent;
 		  *retry_port_type = MACH_MSG_TYPE_COPY_SEND;
-		  if (lastcomp && mustbedir) /* Trailing slash.  */
-		    strcpy (retry_name, "/");
-		  else if (!lastcomp)
-		    strcpy (retry_name, nextname);
 		  err = 0;
+		  if (lastcomp && mustbedir) /* Trailing slash.  */
+		    err = fshelp_extend_retry_name (retry_name, "/", "");
+		  else if (!lastcomp)
+		    err = fshelp_extend_retry_name (retry_name, "", nextname);
 		  pthread_mutex_unlock (&dnp->lock);
 		  goto out;
 		}
@@ -178,11 +179,11 @@ try_lookup (struct protid *dircred,
 	      *do_retry = FS_RETRY_REAUTH;
 	      *retry_port = dircred->po->root_parent;
 	      *retry_port_type = MACH_MSG_TYPE_COPY_SEND;
-	      if (lastcomp && mustbedir) /* Trailing slash.  */
-		strcpy (retry_name, "/");
-	      else if (!lastcomp)
-		strcpy (retry_name, nextname);
 	      err = 0;
+	      if (lastcomp && mustbedir) /* Trailing slash.  */
+		err = fshelp_extend_retry_name (retry_name, "/", "");
+	      else if (!lastcomp)
+		err = fshelp_extend_retry_name (retry_name, "", nextname);
 	      pthread_mutex_unlock (&dnp->lock);
 	      goto out;
 	    }
@@ -282,22 +283,29 @@ try_lookup (struct protid *dircred,
 	      *retry_port_type = MACH_MSG_TYPE_MOVE_SEND;
 	      if (!err)
 		{
-		  char *end = strchr (retry_name, '\0');
+		  char *end;
 		  char *translator_path = strdupa (relpath);
 		  char *complete_path;
                   struct port_info *notify_port;
 
-		  if (mustbedir)
-		    *end++ = '/'; /* Trailing slash.  */
-		  else if (!lastcomp) {
-		    if (end != retry_name)
-		      *end++ = '/';
-		    strcpy (end, nextname);
-		  }
-
-		  if (nextname != NULL)
+		  if (mustbedir) /* Trailing slash.  */
+		    err = fshelp_extend_retry_name (retry_name, "/", "");
+		  else if (!lastcomp)
+		    err = fshelp_extend_retry_name (retry_name,
+						    *retry_name ? "/" : "",
+						    nextname);
+		  if (err)
 		    {
-		      /* This was not the last path component.
+		      if (MACH_PORT_VALID (*retry_port))
+			mach_port_deallocate (mach_task_self (), *retry_port);
+		      *retry_port = MACH_PORT_NULL;
+		      goto out;
+		    }
+
+		  if (nextname != NULL && nsymlinks == 0)
+		    {
+		      /* This was not the last path component, and it is one
+			 of the name we were called with.
 			 NEXTNAME points to the next component, locate
 			 the end of the current component and use it
 			 to trim TRANSLATOR_PATH.  */
@@ -365,23 +373,30 @@ try_lookup (struct protid *dircred,
 
 	  nextnamelen = nextname ? strlen (nextname) + 1 : 0;
 	  newnamelen = nextnamelen + linklen + 1 + 1;
-	  linkbuf = alloca (newnamelen);
-
-	  if (diskfs_read_symlink_hook)
-	    err = (*diskfs_read_symlink_hook)(np, linkbuf);
-	  if (!diskfs_read_symlink_hook || err == EINVAL)
+	  if (linklen > FSHELP_SYMLINK_MAX)
 	    {
-	      err = diskfs_node_rdwr (np, linkbuf,
-					0, np->dn_stat.st_size, 0,
-					dircred, &amt);
-	      if (!err)
-		assert_backtrace (amt == np->dn_stat.st_size);
+	      err = ENAMETOOLONG;
+	      goto out;
 	    }
+	  linkbuf = malloc (newnamelen);
+	  if (! linkbuf)
+	    {
+	      err = ENOMEM;
+	      goto out;
+	    }
+
+	  err = _diskfs_read_symlink (np, linkbuf, dircred);
 	  if (err)
-	    goto out;
+	    {
+	      free (linkbuf);
+	      goto out;
+	    }
 
 	  if (linklen == 0)	/* symlink to "" */
-	    filename = nextname;
+	    {
+	      free (linkbuf);
+	      filename = nextname;
+	    }
 	  else
 	    {
 	      if (nextname)
@@ -398,12 +413,16 @@ try_lookup (struct protid *dircred,
 	      else
 		linkbuf[nextnamelen + linklen] = '\0';
 
+	      /* NEXTNAME was perhaps in the text of the last link.  */
+	      free (linktext);
+	      linktext = linkbuf;
+
 	      if (linkbuf[0] == '/')
 		{
 		  /* Punt to the caller.  */
 		  *do_retry = FS_RETRY_MAGICAL;
 		  *retry_port = MACH_PORT_NULL;
-		  strcpy (retry_name, linkbuf);
+		  err = fshelp_extend_retry_name (retry_name, "", linkbuf);
 		  goto out;
 		}
 
@@ -418,7 +437,8 @@ try_lookup (struct protid *dircred,
 	  np = 0;
 	  pthread_mutex_lock (&dnp->lock);
 
-	  if (filename == 0)	/* symlink to "" was the last component */
+	  /* A symlink to "" was the last component.  */
+	  if (!filename || !*filename)
 	    {
 	      np = dnp;
 	      dnp = 0;
@@ -558,6 +578,7 @@ try_lookup (struct protid *dircred,
   diskfs_journal_end_transaction (txn, newnode && !err, diskfs_synchronous);
 
   free (relpath);
+  free (linktext);
 
   return err;
 }

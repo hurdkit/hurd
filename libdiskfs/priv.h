@@ -92,6 +92,13 @@ error_t _diskfs_rdwr_internal (struct node *np, char *data, off_t offset,
                                mach_msg_type_number_t *amt,
                                int dir, int notime);
 
+/* Read the target of the symlink NP, which must be locked, on behalf of
+   CRED.  TARGET has room for as many bytes as the size of the link; no
+   null is added.  Return EIO if the disk holds something which cannot be
+   the target of a link.  */
+error_t _diskfs_read_symlink (struct node *np, char *target,
+			      struct protid *cred);
+
 /* Called when we have a real user environment (complete with proc
    and auth ports). */
 void _diskfs_init_completed (void);

@@ -19,6 +19,7 @@
 
 #include <fcntl.h>
 #include <assert-backtrace.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <hurd/paths.h>
@@ -51,6 +52,7 @@ netfs_S_dir_lookup (struct protid *dircred,
   int lastcomp = 0;		/* true if we are at the last component */
   int newnode = 0;		/* true if this node is newly created */
   int nsymlinks = 0;
+  char *linktext = NULL;	/* what FILENAME points into after a link */
   struct node *dnp, *np;
   char *nextname;
   char *relpath;
@@ -147,11 +149,11 @@ netfs_S_dir_lookup (struct protid *dircred,
 		*do_retry = FS_RETRY_REAUTH;
 		*retry_port = dircred->po->shadow_root_parent;
 		*retry_port_type = MACH_MSG_TYPE_COPY_SEND;
-		if (lastcomp && mustbedir) /* Trailing slash.  */
-		  strcpy (retry_name, "/");
-		else if (!lastcomp)
-		  strcpy (retry_name, nextname);
 		err = 0;
+		if (lastcomp && mustbedir) /* Trailing slash.  */
+		  err = fshelp_extend_retry_name (retry_name, "/", "");
+		else if (!lastcomp)
+		  err = fshelp_extend_retry_name (retry_name, "", nextname);
 		pthread_mutex_unlock (&dnp->lock);
 		goto out;
 	      }
@@ -164,11 +166,11 @@ netfs_S_dir_lookup (struct protid *dircred,
 	    *do_retry = FS_RETRY_REAUTH;
 	    *retry_port = dircred->po->root_parent;
 	    *retry_port_type = MACH_MSG_TYPE_COPY_SEND;
-	    if (lastcomp && mustbedir) /* Trailing slash.  */
-	      strcpy (retry_name, "/");
-	    else if (!lastcomp)
-	      strcpy (retry_name, nextname);
 	    err = 0;
+	    if (lastcomp && mustbedir) /* Trailing slash.  */
+	      err = fshelp_extend_retry_name (retry_name, "/", "");
+	    else if (!lastcomp)
+	      err = fshelp_extend_retry_name (retry_name, "", nextname);
 	    pthread_mutex_unlock (&dnp->lock);
 	    goto out;
 	  }
@@ -286,22 +288,29 @@ netfs_S_dir_lookup (struct protid *dircred,
 	      *retry_port_type = MACH_MSG_TYPE_MOVE_SEND;
 	      if (!err)
 		{
-		  char *end = strchr (retry_name, '\0');
+		  char *end;
 		  char *translator_path = strdupa (relpath);
 		  char *complete_path;
 		  struct port_info *notify_port;
 
-		  if (mustbedir)
-		    *end++ = '/'; /* Trailing slash.  */
-		  else if (!lastcomp) {
-		    if (end != retry_name)
-		      *end++ = '/';
-		    strcpy (end, nextname);
-		  }
-
-		  if (nextname != NULL)
+		  if (mustbedir) /* Trailing slash.  */
+		    err = fshelp_extend_retry_name (retry_name, "/", "");
+		  else if (!lastcomp)
+		    err = fshelp_extend_retry_name (retry_name,
+						    *retry_name ? "/" : "",
+						    nextname);
+		  if (err)
 		    {
-		      /* This was not the last path component.
+		      if (MACH_PORT_VALID (*retry_port))
+			mach_port_deallocate (mach_task_self (), *retry_port);
+		      *retry_port = MACH_PORT_NULL;
+		      goto out;
+		    }
+
+		  if (nextname != NULL && nsymlinks == 0)
+		    {
+		      /* This was not the last path component, and it is one
+			 of the name we were called with.
 			 NEXTNAME points to the next component, locate
 			 the end of the current component and use it
 			 to trim TRANSLATOR_PATH.  */
@@ -369,12 +378,31 @@ netfs_S_dir_lookup (struct protid *dircred,
 	  linklen = np->nn_stat.st_size;
 
 	  nextnamelen = nextname ? strlen (nextname) + 1 : 0;
-	  newnamelen = nextnamelen + linklen + 1 + 1;
-	  linkbuf = alloca (newnamelen);
+	  newnamelen = nextnamelen + linklen + 1 + 1 + 1;
+	  if (linklen > FSHELP_SYMLINK_MAX)
+	    {
+	      err = ENAMETOOLONG;
+	      goto out;
+	    }
+	  linkbuf = malloc (newnamelen);
+	  if (! linkbuf)
+	    {
+	      err = ENOMEM;
+	      goto out;
+	    }
 
 	  err = netfs_attempt_readlink (dircred->user, np, linkbuf);
 	  if (err)
-	    goto out;
+	    {
+	      free (linkbuf);
+	      goto out;
+	    }
+
+	  /* The size of a link need not be the length of its target; some
+	     servers count the null as well.  */
+	  linklen = strnlen (linkbuf, linklen);
+	  if (linklen == 0)	/* symlink to "" */
+	    linkbuf[linklen++] = '.';
 
 	  if (nextname)
 	    {
@@ -390,12 +418,16 @@ netfs_S_dir_lookup (struct protid *dircred,
 	  else
 	    linkbuf[nextnamelen + linklen] = '\0';
 
+	  /* NEXTNAME was perhaps in the text of the last link.  */
+	  free (linktext);
+	  linktext = linkbuf;
+
 	  if (linkbuf[0] == '/')
 	    {
 	      /* Punt to the caller.  */
 	      *do_retry = FS_RETRY_MAGICAL;
 	      *retry_port = MACH_PORT_NULL;
-	      strcpy (retry_name, linkbuf);
+	      err = fshelp_extend_retry_name (retry_name, "", linkbuf);
 	      goto out;
 	    }
 
@@ -532,6 +564,7 @@ netfs_S_dir_lookup (struct protid *dircred,
   if (user)
     iohelp_free_iouser (user);
   free (relpath);
+  free (linktext);
 
   return err;
 }

@@ -19,6 +19,7 @@
 #include "priv.h"
 #include "io_S.h"
 #include <fcntl.h>
+#include <stdlib.h>
 
 /* Implement io_read as described in <hurd/io.defs>. */
 kern_return_t
@@ -113,10 +114,12 @@ diskfs_S_io_read (struct protid *cred,
 	    err = (*diskfs_read_symlink_hook)(np, buf);
 	  else
 	    {
-	      char *whole_link = alloca (np->dn_stat.st_size);
-	      err = (*diskfs_read_symlink_hook)(np, whole_link);
+	      char *whole_link = malloc (np->dn_stat.st_size);
+	      err = (whole_link
+		     ? (*diskfs_read_symlink_hook)(np, whole_link) : ENOMEM);
 	      if (! err)
 		memcpy (buf, whole_link + off, maxread);
+	      free (whole_link);
 	    }
 	}
     }

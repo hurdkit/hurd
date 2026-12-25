@@ -74,6 +74,12 @@ netfs_S_file_get_translator (struct protid *user,
     {
       unsigned int len = sizeof _HURD_SYMLINK + np->nn_stat.st_size + 1;
 
+      if (np->nn_stat.st_size > FSHELP_SYMLINK_MAX)
+	{
+	  pthread_mutex_unlock (&np->lock);
+	  return ENAMETOOLONG;
+	}
+
       if (len  > *translen)
 	{
 	  void *buf = mmap (0, len, PROT_READ|PROT_WRITE, MAP_ANON, 0, 0);

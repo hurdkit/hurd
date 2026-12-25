@@ -30,6 +30,7 @@ SRCS =	lock-acquire.c lock-init.c \
 	perms-isowner.c perms-iscontroller.c perms-access.c \
 	perms-checkdirmod.c \
 	touch.c \
+	retry-name.c \
 	extern-inline.c \
 	rlock-drop-peropen.c rlock-tweak.c rlock-status.c
 
