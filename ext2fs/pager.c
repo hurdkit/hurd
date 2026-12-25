@@ -816,16 +816,108 @@ pager_read_page (struct user_pager_info *pager, vm_offset_t page,
     return file_pager_read_page (pager->node, page, (void **)buf, writelock);
 }
 
+/* When memory is short, the kernel has pages written back which nobody
+   syncs.  If such a write fails, the data is gone, so the error is kept for
+   the next fsync of the file and for the next sync of the filesystem.
+
+   It is not known to which file a page of the disk pager belongs.  If one
+   gets lost, the next fsync of every file in use returns an error, and the
+   filesystem needs a check.  */
+static pthread_mutex_t lost_write_lock = PTHREAD_MUTEX_INITIALIZER;
+static error_t lost_write_error;	/* for the next sync, or 0 */
+static unsigned lost_disk_writes;	/* of the disk pager, ever */
+
+/* Set up the part of NODE which is about lost writes.  */
+void
+ext2_init_write_error (struct node *node)
+{
+  struct disknode *dn = diskfs_node_disknode (node);
+
+  pthread_mutex_lock (&lost_write_lock);
+  dn->write_error = 0;
+  dn->disk_writes_seen = lost_disk_writes;
+  pthread_mutex_unlock (&lost_write_lock);
+}
+
+/* None of NODE's pages matters any more.  */
+void
+ext2_forget_write_error (struct node *node)
+{
+  pthread_mutex_lock (&lost_write_lock);
+  diskfs_node_disknode (node)->write_error = 0;
+  pthread_mutex_unlock (&lost_write_lock);
+}
+
+/* Return the error of a write which NODE needed and which failed since the
+   last call, or 0.  */
+static error_t
+take_node_write_error (struct node *node)
+{
+  struct disknode *dn = diskfs_node_disknode (node);
+
+  pthread_mutex_lock (&lost_write_lock);
+  error_t err = dn->write_error;
+  if (!err && dn->disk_writes_seen != lost_disk_writes)
+    err = EIO;
+  dn->write_error = 0;
+  dn->disk_writes_seen = lost_disk_writes;
+  pthread_mutex_unlock (&lost_write_lock);
+
+  return err;
+}
+
+/* The same for the whole filesystem.  */
+static error_t
+take_write_error (void)
+{
+  pthread_mutex_lock (&lost_write_lock);
+  error_t err = lost_write_error;
+  lost_write_error = 0;
+  pthread_mutex_unlock (&lost_write_lock);
+
+  return err;
+}
+
+/* Whether a write of the disk pager has ever failed.  */
+int
+ext2_lost_disk_writes (void)
+{
+  pthread_mutex_lock (&lost_write_lock);
+  int lost = lost_disk_writes != 0;
+  pthread_mutex_unlock (&lost_write_lock);
+
+  return lost;
+}
+
 /* Satisfy a pager write request for either the disk pager or file pager
    PAGER, from the page at offset PAGE from BUF.  */
 error_t
 pager_write_page (struct user_pager_info *pager, vm_offset_t page,
 		  vm_address_t buf)
 {
+  error_t err;
+
   if (pager->type == DISK)
-    return disk_pager_write_page (page, (void *)buf);
+    err = disk_pager_write_page (page, (void *)buf);
   else
-    return file_pager_write_page (pager->node, page, (void *)buf);
+    err = file_pager_write_page (pager->node, page, (void *)buf);
+
+  if (err)
+    {
+      /* The store may return Mach errors, which mean nothing to a user.  */
+      error_t kept = (err == ENOSPC || err == EDQUOT) ? err : EIO;
+
+      pthread_mutex_lock (&lost_write_lock);
+      if (pager->type == DISK)
+	lost_disk_writes++;
+      else if (!diskfs_node_disknode (pager->node)->write_error)
+	diskfs_node_disknode (pager->node)->write_error = kept;
+      if (!lost_write_error)
+	lost_write_error = kept;
+      pthread_mutex_unlock (&lost_write_lock);
+    }
+
+  return err;
 }
 
 void
@@ -1015,7 +1107,7 @@ diskfs_grow (struct node *node, off_t size, struct protid *cred)
    if WAIT is set.  NODE->lock must be held.  Returns the first
    writeback error (pager sync or pokel sync), or 0. */
 error_t
-diskfs_file_update_error (struct node *node, int wait)
+ext2_sync_node (struct node *node, int wait)
 {
   struct pager *pager;
   diskfs_transaction_t *txn;
@@ -1068,11 +1160,29 @@ diskfs_file_update_error (struct node *node, int wait)
   return err;
 }
 
+/* The same, but if WAIT is set, also return the error of a write which this
+   file needed and which failed since the last such call. */
+error_t
+diskfs_file_update_error (struct node *node, int wait)
+{
+  error_t err = ext2_sync_node (node, wait);
+
+  if (wait)
+    {
+      error_t lost = take_node_write_error (node);
+
+      if (!err)
+	err = lost;
+    }
+
+  return err;
+}
+
 /* Compatibility shim for the historical void entry point. */
 void
 diskfs_file_update (struct node *node, int wait)
 {
-  diskfs_file_update_error (node, wait);
+  ext2_sync_node (node, wait);
 }
 
 /* Invalidate any pager data associated with NODE.  */
@@ -1962,7 +2072,11 @@ diskfs_sync_everything (int wait)
   /* With a journal too: the commit's flush came before the file data.  */
   if (wait)
     {
-      error_t err = store_sync (store);
+      error_t err = take_write_error ();
+      if (err && !first_err)
+	first_err = err;
+
+      err = store_sync (store);
       if (err && err != EOPNOTSUPP && err != D_INVALID_OPERATION)
         {
           ext2_warning ("device flush failed: %s", strerror (err));

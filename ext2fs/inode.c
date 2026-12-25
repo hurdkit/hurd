@@ -62,6 +62,7 @@ diskfs_user_make_node (struct node **npp, struct lookup_context *ctx)
   dn->dirents = 0;
   dn->dir_idx = 0;
   dn->pager = 0;
+  ext2_init_write_error (np);
   dn->on_orphan_list = 0;
   dn->orphan_prev = NULL;
   dn->orphan_next = NULL;

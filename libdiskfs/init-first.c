@@ -20,6 +20,7 @@
 /* Written by Michael I. Bushnell.  */
 
 #include "priv.h"
+#include <error.h>
 #include <stdlib.h>
 #include <pthread.h>
 #include <hurd/ports.h>
@@ -43,6 +44,9 @@ master_thread_function (void *demuxer)
 						server_timeout,
 						0);
       err = diskfs_shutdown (0);
+      if (err && err != EBUSY)
+	/* Nobody asked for this, so nobody else will hear of it.  */
+	error (0, err, "cannot write everything back, staying");
     }
   while (err);
 

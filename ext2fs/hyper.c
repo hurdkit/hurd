@@ -208,8 +208,10 @@ diskfs_set_hypermetadata (int wait, int clean)
      ext2_set_needs_recovery and ext2_clear_needs_recovery.  */
   if (clean)
     {
-      /* Only set EXT2_VALID_FS if it was clean when we mounted it */
-      if (ext2fs_clean && !(sblock->s_state & htole16 (EXT2_VALID_FS)))
+      /* Only set EXT2_VALID_FS if it was clean when we mounted it, and
+	 if nothing of its structure got lost since */
+      if (ext2fs_clean && !ext2_lost_disk_writes ()
+	  && !(sblock->s_state & htole16 (EXT2_VALID_FS)))
         {
           sblock->s_state |= htole16 (EXT2_VALID_FS);
           sblock_dirty = 1;

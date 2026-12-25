@@ -362,12 +362,15 @@ diskfs_truncate (struct node *node, off_t length)
       diskfs_node_rdwr (node, (void *)zeroblock, length, block_size - offset,
 			1, 0, 0);
       /* Make sure that really happens to avoid leaks.  */
-      err = diskfs_file_update_error (node, 1);
+      err = ext2_sync_node (node, 1);
       if (err)
 	return err;
     }
 
   force_delayed_copies (node, length);
+
+  if (length == 0)
+    ext2_forget_write_error (node);
 
   pthread_rwlock_wrlock (&diskfs_node_disknode (node)->alloc_lock);
 

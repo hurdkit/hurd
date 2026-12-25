@@ -244,6 +244,12 @@ struct disknode
   /* This file's pager.  */
   struct pager *pager;
 
+  /* The first error of a write of this file's pages which no fsync has
+     returned yet, or 0, and how many lost writes of the disk pager one has
+     told about.  See lost_write_lock in pager.c.  */
+  error_t write_error;
+  unsigned disk_writes_seen;
+
   /* True if the last page of the file has been made writable, but is only
      partially allocated.  */
   int last_page_partially_writable;
@@ -296,6 +302,19 @@ void allow_pager_softrefs (struct node *node);
 
 /* Invalidate any pager data associated with NODE.  */
 void flush_node_pager (struct node *node);
+
+/* Write a file's pages and inode back, and wait for that if WAIT is set.  */
+error_t ext2_sync_node (struct node *node, int wait);
+
+/* Set up the part of NODE which is about writes that failed when nobody
+   waited for them, see pager.c.  */
+void ext2_init_write_error (struct node *node);
+
+/* None of NODE's pages matters any more.  */
+void ext2_forget_write_error (struct node *node);
+
+/* Whether a write of the disk pager has ever failed.  */
+int ext2_lost_disk_writes (void);
 
 /* ---------------------------------------------------------------- */
 
