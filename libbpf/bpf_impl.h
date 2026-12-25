@@ -40,6 +40,14 @@
 
 #include <device/bpf.h>
 
+/* BPF ALU opcodes may be missing from some <device/bpf.h> variants.  */
+#ifndef BPF_MOD
+#define BPF_MOD 0x90
+#endif
+#ifndef BPF_XOR
+#define BPF_XOR 0xa0
+#endif
+
 #include "queue.h"
 
 typedef struct

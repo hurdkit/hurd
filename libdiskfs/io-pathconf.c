@@ -51,7 +51,12 @@ diskfs_S_io_pathconf (struct protid *cred,
     case _PC_NAME_MAX:
       /* <hurd/hurd_types.defs> string_t constrains the upper bound.
 	 The `struct dirent' format defined by libc further contrains it.  */
+#ifdef __GNU__
+/* On the Hurd, struct dirent has a d_namlen member.  */
 #define D_NAMLEN_MAX (UCHAR_MAX * sizeof (((struct dirent *) 0)->d_namlen))
+#else
+#define D_NAMLEN_MAX UCHAR_MAX
+#endif
       if (diskfs_name_max > D_NAMLEN_MAX || diskfs_name_max < 0)
 	diskfs_name_max = D_NAMLEN_MAX;
       *value = diskfs_name_max;

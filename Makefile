@@ -70,6 +70,15 @@ ifeq ($(HAVE_LIBACPICA),yes)
 prog-subdirs += acpi
 endif
 
+# GNOME / D-Bus integration (--enable-gnome)
+ifeq ($(HAVE_LIBDBUS),yes)
+prog-subdirs += dbus
+endif
+
+ifeq ($(HAVE_GTK),yes)
+other-subdirs += gnome
+endif
+
 # Other directories
 other-subdirs = hurd doc config release include
 
