@@ -18,12 +18,13 @@
 dir := fstests
 makemode := utilities
 
-SRCS = fstests.c fdtests.c timertest.c opendisk.c
-targets = timertest fstests # opendisk fdtests
+SRCS = fstests.c fdtests.c timertest.c opendisk.c rlock.c
+targets = timertest fstests rlock # opendisk fdtests
 
 include ../Makeconf
 
 timertest: timertest.o
 fstests: fstests.o
+rlock: rlock.o
 opendisk: opendisk.o
 fdtests: fdtests.o

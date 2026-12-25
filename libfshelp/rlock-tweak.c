@@ -44,13 +44,9 @@ fshelp_rlock_tweak (struct rlock_box *box, pthread_mutex_t *mutex,
 		    loff_t obj_size, loff_t cur_pointer, int cmd,
 		    struct flock64 *lock, mach_port_t rendezvous)
 {
-  inline struct rlock_list *
-  gen_lock (loff_t start, loff_t len, int type)
+  inline void
+  link_lock (struct rlock_list *l, loff_t start, loff_t len, int type)
     {
-      struct rlock_list *l = malloc (sizeof (struct rlock_list));
-      if (! l)
-        return NULL;
-
       rlock_list_init (po, l);
       l->start = start;
       l->len = len;
@@ -58,6 +54,16 @@ fshelp_rlock_tweak (struct rlock_box *box, pthread_mutex_t *mutex,
 
       list_link (po, po->locks, l);
       list_link (node, &box->locks, l);
+    }
+
+  inline struct rlock_list *
+  gen_lock (loff_t start, loff_t len, int type)
+    {
+      struct rlock_list *l = malloc (sizeof (struct rlock_list));
+      if (! l)
+        return NULL;
+
+      link_lock (l, start, len, type);
       return l;
     }
 
@@ -194,254 +200,86 @@ fshelp_rlock_tweak (struct rlock_box *box, pthread_mutex_t *mutex,
       return NULL;
     }
 
+  /* Give the region the lock TYPE, whatever this open file held on it: a
+     lock which it already had there is replaced, also by a weaker one (POSIX).
+     Locks of the same type which overlap or touch the region become one with
+     it; of those of the other type, what lies in the region goes, and their
+     waiters look again.  A LEN of 0 reaches to the end of the file, however
+     far that is.  Nothing changes when ENOMEM is returned.  */
   inline error_t
   merge_in (loff_t start, loff_t len, int type)
     {
-      struct rlock_list *l = *po->locks;
+      struct rlock_list *l, *next, *own, *rest;
+      /* The first byte after the region, 0 when it has no end.  */
+      loff_t end = len ? start + len : 0;
 
-      while (l)
+      /* The lock for the region, and what remains above it of a lock which
+	 reaches beyond both its ends.  */
+      own = malloc (sizeof *own);
+      rest = malloc (sizeof *rest);
+      if (! own || ! rest)
 	{
-	  if (l->start <= start
-	      && (l->len == 0
-		  || (len != 0
-		      && start + len <= l->start + l->len)))
-	    /* Our start and end fall between the locked region
-	       (i.e. we are wrapped).  */
-	    {
-	      struct rlock_list *head = NULL;
-	      struct rlock_list *tail = NULL;
-
-	      if (type == l->type || type == F_RDLCK)
-		return 0;
-
-	      assert (type == F_WRLCK && l->type == F_RDLCK);
-
-	      if (l->start < start)
-	        /* We need to split the head off.  */
-		{
-		  head = gen_lock (l->start, start - l->start, F_RDLCK);
-		  if (! head)
-		    return ENOMEM;
-		}
-
-	      if ((l->len == 0 && len != 0)
-		  || start + len < l->start + l->len)
-		/* We need to split the tail off.  */
-	        {
-		  tail = gen_lock (start + len,
-				   l->len
-				     ? l->start + l->len - (start + len)
-				     : 0,
-				   F_RDLCK);
-		  if (! tail)
-		    {
-		      if (head)
-			(void) rele_lock (head, 0);
-		      return ENOMEM;
-		    }
-		}
-
-	      if (head)
-		{
-		  loff_t shift = start - l->start;
-
-		  if (l->len != 0)
-		    l->len -= shift;
-		  l->start += shift;
-		}
-
-	      if (tail)
-	        l->len = tail->start - l->start;
-
-	      if (! tail)
-		/* There is a chance we can merge some more.  */
-	        {
-		  start = l->start;
-		  len = l->len;
-
-		  l = rele_lock (l, 1);
-		  continue;
-		}
-	      else
-	        {
-	          l->type = F_WRLCK;
-		  return 0;
-		}
-	    }
-	  else if (start <= l->start
-		   && (len == 0
-		       || (l->len != 0
-			   && l->start + l->len <= start + len)))
-	    /* We fully wrap the locked region.  */
-	    {
-	      struct rlock_list *head;
-
-	      if (type == l->type || type == F_WRLCK)
-		{
-		  l = rele_lock (l, 1);
-		  /* Try to merge more.  */
-		  continue;
-		}
-
-	      assert (type == F_RDLCK && l->type == F_WRLCK);
-
-	      if (start < l->start)
-		/* Generate our head.  */
-		{
-		  head = gen_lock (start, l->start - start, F_RDLCK);
-		  if (! head)
-		    return ENOMEM;
-		}
-	      else
-		head = NULL;
-
-	      if (l->len != 0
-		  && (len == 0 || l->start + l->len < start + len))
-		/* We have a tail, try to merge it also.  */
-		{
-		  if (len != 0)
-		    len = start + len - (l->start + l->len);
-		  start = l->start + l->len;
-		}
-	      else
-		/* Our end is silently consumed.  */
-	        {
-		  /* If we do not have a tail, we must have had a head
-		     (if not, the first case would have caught us).  */
-		  assert (head);
-	          return 0;
-		}
-	    }
-	  else if (l->start < start && start <= l->start + l->len
-		   && (len == 0 || start + len > l->start + l->len))
-	    /* Our start falls within the locked region or exactly one
-	       byte after it and our end falls beyond it.  We know that
-	       we cannot consume the entire region.  */
-	    {
-	      assert (l->len != 0);
-
-	      if (type == l->type)
-		/* Merge the two areas.  */
-		{
-		  if (len != 0)
-		    len += start - l->start;
-		  start = l->start;
-
-		  l = rele_lock (l, 1);
-
-		  /* Try to merge in more.  */
-		  continue;
-		}
-	      else if (start == l->start + l->len)
-		  /* We fall just after the locked region (there is no
-		     intersection) and we are not the same type.  */
-		{
-		  /* The is nothing to do except continue the search.  */
-		}
-	      else if (type == F_WRLCK)
-		/* We comsume the intersection.  */
-		{
-		  assert (l->type == F_RDLCK);
-
-		  l->len -= l->start + l->len - start;
-
-		  /* Don't create the lock now; we might be able to
-		     consume more locks.  */
-		}
-	      else
-		/* We are dominated; the locked region comsumes the
-		   intersection.  */
-		{
-		  loff_t common = l->start + l->len - start;
-
-		  assert (type == F_RDLCK);
-		  assert (l->type == F_WRLCK);
-
-		  start += common;
-		  if (len != 0)
-		    len -= common;
-
-		  /* There is still a chance that we can consume more
-		     locks.  */
-		}
-	    }
-	  else if (start < l->start
-		   && (l->len == 0
-		       || l->start <= start + len))
-	    /* Our start falls before the locked region and our
-	       end falls (inclusively) between it or one byte before it.
-	       Note, we know that we do not consume the entire locked
-	       area.  */
-	    {
-	      assert (len != 0);
-	      assert (l->len == 0 || start + len < l->start + l->len);
-
-	      if (type == l->type)
-		/* Merge the two areas.  */
-		{
-		  if (l->len)
-		    l->len += l->start - start;
-		  l->start = start;
-		  return 0;
-		}
-	      else if (l->start == start + len)
-		/* Our end falls just before the start of the locked
-		   region, however, we are not the same type.  Just
-		   insert it.  */
-		{
-		}
-	      else if (type == F_WRLCK)
-		/* We consume the intersection.  */
-		{
-		  struct rlock_list *e;
-		  loff_t common = start + len - l->start;
-
-		  assert (l->type == F_RDLCK);
-
-		  e = gen_lock (start, len, F_WRLCK);
-		  if (! e)
-		    return ENOMEM;
-
-		  if (l->len)
-		    l->len -= common;
-		  l->start += common;
-
-		  return 0;
-		}
-	      else
-		/* The locked region comsumes the intersection.  */
-		{
-		  struct rlock_list *e;
-
-		  assert (l->type == F_WRLCK);
-		  assert (type == F_RDLCK);
-
-		  e = gen_lock (start, l->start - start, F_RDLCK);
-		  if (! e)
-		    return ENOMEM;
-
-		  return 0;
-		}
-	    }
-	  else if (start < l->start
-		   && len != 0
-		   && start + len <= l->start)
-	    /* We start and end before this locked region.  Therefore,
-	       knowing that the list is sorted, the merge is done.  */
-	    {
-	      break;
-	    }
-	  else
-	    /* We start beyond the end of this locked region.  */
-	    {
-	      assert (start >= l->start + l->len);
-	      assert (l->len != 0);
-	    }
-
-          l = l->po.next;
+	  free (own);
+	  free (rest);
+	  return ENOMEM;
 	}
 
-      return (gen_lock (start, len, type) ? 0 : ENOMEM);
+      for (l = *po->locks; l; l = next)
+	{
+	  loff_t l_end = l->len ? l->start + l->len : 0;
+
+	  next = l->po.next;
+
+	  if (l_end && l_end < start)
+	    continue;
+	  if (end && l->start > end)
+	    /* The list is sorted: no later one reaches the region.  */
+	    break;
+
+	  if (l->type == type)
+	    {
+	      if (l->start < start)
+		start = l->start;
+	      if (end && (! l_end || l_end > end))
+		end = l_end;
+	      rele_lock (l, 1);
+	    }
+	  else if ((! l_end || l_end > start) && (! end || l->start < end))
+	    {
+	      int below = l->start < start;
+	      int above = end && (! l_end || l_end > end);
+
+	      if (! below && ! above)
+		{
+		  rele_lock (l, 1);
+		  continue;
+		}
+
+	      if (below && above)
+		{
+		  link_lock (rest, end, l_end ? l_end - end : 0, l->type);
+		  rest = NULL;
+		}
+
+	      if (below)
+		l->len = start - l->start;
+	      else
+		{
+		  l->len = l_end ? l_end - end : 0;
+		  l->start = end;
+		}
+
+	      if (l->waiting)
+		{
+		  l->waiting = 0;
+		  pthread_cond_broadcast (&l->wait);
+		}
+	    }
+	}
+
+      link_lock (own, start, end ? end - start : 0, type);
+      free (rest);
+      return 0;
     }
 
   struct rlock_list *e;
