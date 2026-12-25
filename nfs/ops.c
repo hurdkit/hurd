@@ -193,7 +193,10 @@ process_create_reply (struct iouser *cred,
 	  p = (*newnp != NULL
 	       ? recache_handle (p, *newnp)
 	       : xdr_decode_fhandle (p, newnp));
-	  p = process_returned_stat (*newnp, p, 1);
+	  if (p)
+	    p = process_returned_stat (*newnp, p, 1);
+	  else
+	    err = EIO;
 	}
       else
 	/* These will be refetched by nfs_lookup_rpc () */
@@ -203,7 +206,8 @@ process_create_reply (struct iouser *cred,
 	pthread_mutex_unlock (&(*newnp)->lock);
 
       pthread_mutex_lock (&np->lock);
-      p = process_wcc_stat (np, p, 1);
+      if (p)
+	p = process_wcc_stat (np, p, 1);
 
       if (!handle_follows)
       {
@@ -735,7 +739,7 @@ verify_nonexistent (struct iouser *cred, struct node *dir,
   assert_backtrace (protocol_version == 2);
 
   p = nfs_initialize_rpc (NFSPROC_LOOKUP (protocol_version),
-			  cred, 0, &rpcbuf, dir, -1);
+			  cred, strlen (name), &rpcbuf, dir, -1);
   if (! p)
     return errno;
 
@@ -794,7 +798,7 @@ nfs_lookup_rpc (struct iouser *cred, struct node *np,
   size_t dirlen;
 
   p = nfs_initialize_rpc (NFSPROC_LOOKUP (protocol_version),
-			  cred, 0, &rpcbuf, np, -1);
+			  cred, strlen (name), &rpcbuf, np, -1);
   if (! p)
     {
       pthread_mutex_unlock (&np->lock);
@@ -826,14 +830,18 @@ nfs_lookup_rpc (struct iouser *cred, struct node *np,
 	  else
 	    p = xdr_decode_fhandle (p, newnp);
 
-	  p = process_returned_stat (*newnp, p, 1);
+	  if (p)
+	    p = process_returned_stat (*newnp, p, 1);
+	  else
+	    err = EIO;
 	}
       if (protocol_version == 3)
 	{
 	  if (*newnp)
 	    pthread_mutex_unlock (&(*newnp)->lock);
 	  pthread_mutex_lock (&np->lock);
-	  p = process_returned_stat (np, p, 0);
+	  if (p)
+	    p = process_returned_stat (np, p, 0);
 	  pthread_mutex_unlock (&np->lock);
 	  if (*newnp)
 	    pthread_mutex_lock (&(*newnp)->lock);
@@ -875,7 +883,7 @@ netfs_attempt_mkdir (struct iouser *cred, struct node *np,
   purge_lookup_cache (np, name, strlen (name));
 
   p = nfs_initialize_rpc (NFSPROC_MKDIR (protocol_version),
-			  cred, 0, &rpcbuf, np, -1);
+			  cred, strlen (name), &rpcbuf, np, -1);
   if (! p)
     return errno;
 
@@ -939,7 +947,7 @@ netfs_attempt_rmdir (struct iouser *cred, struct node *np,
   purge_lookup_cache (np, name, strlen (name));
 
   p = nfs_initialize_rpc (NFSPROC_RMDIR (protocol_version),
-			  cred, 0, &rpcbuf, np, -1);
+			  cred, strlen (name), &rpcbuf, np, -1);
   if (! p)
     return errno;
 
@@ -989,7 +997,7 @@ netfs_attempt_link (struct iouser *cred, struct node *dir,
     case NOT_POSSIBLE:
       pthread_mutex_lock (&dir->lock);
       p = nfs_initialize_rpc (NFSPROC_LINK (protocol_version),
-			      cred, 0, &rpcbuf, dir, -1);
+			      cred, strlen (name), &rpcbuf, dir, -1);
       if (! p)
 	{
           pthread_mutex_unlock (&dir->lock);
@@ -1022,10 +1030,13 @@ netfs_attempt_link (struct iouser *cred, struct node *dir,
 
     case SYMLINK:
       pthread_mutex_lock (&dir->lock);
-      p = nfs_initialize_rpc (NFSPROC_SYMLINK (protocol_version),
-			      cred, 0, &rpcbuf, dir, -1);
+      pthread_mutex_lock (&np->lock);
+      p = nfs_initialize_rpc (NFSPROC_SYMLINK (protocol_version), cred,
+			      strlen (name) + strlen (np->nn->transarg.name),
+			      &rpcbuf, dir, -1);
       if (! p)
 	{
+          pthread_mutex_unlock (&np->lock);
           pthread_mutex_unlock (&dir->lock);
           return errno;
 	}
@@ -1035,7 +1046,6 @@ netfs_attempt_link (struct iouser *cred, struct node *dir,
 
       p = xdr_encode_string (p, name);
 
-      pthread_mutex_lock (&np->lock);
       err = netfs_validate_stat (np, cred);
       if (err)
 	{
@@ -1071,7 +1081,7 @@ netfs_attempt_link (struct iouser *cred, struct node *dir,
 	      /* NFSPROC_SYMLINK stupidly does not pass back an
 		 fhandle, so we have to fetch one now. */
 	      p = nfs_initialize_rpc (NFSPROC_LOOKUP (protocol_version),
-				      cred, 0, &rpcbuf, dir, -1);
+				      cred, strlen (name), &rpcbuf, dir, -1);
 	      if (! p)
 		{
 		  pthread_mutex_unlock (&dir->lock);
@@ -1125,7 +1135,7 @@ netfs_attempt_link (struct iouser *cred, struct node *dir,
 	    return err;
 
 	  p = nfs_initialize_rpc (NFSPROC_CREATE (protocol_version),
-				  cred, 0, &rpcbuf, dir, -1);
+				  cred, strlen (name), &rpcbuf, dir, -1);
           if (! p)
 	    {
 	      pthread_mutex_unlock (&dir->lock);
@@ -1172,7 +1182,8 @@ netfs_attempt_link (struct iouser *cred, struct node *dir,
       else /* protocol_version != 2 */
 	{
 	  pthread_mutex_lock (&dir->lock);
-	  p = nfs_initialize_rpc (NFS3PROC_MKNOD, cred, 0, &rpcbuf, dir, -1);
+	  p = nfs_initialize_rpc (NFS3PROC_MKNOD, cred, strlen (name),
+				  &rpcbuf, dir, -1);
 	  if (! p)
 	    {
 	      pthread_mutex_unlock (&dir->lock);
@@ -1323,7 +1334,7 @@ netfs_attempt_create_file (struct iouser *cred, struct node *np,
   purge_lookup_cache (np, name, strlen (name));
 
   p = nfs_initialize_rpc (NFSPROC_CREATE (protocol_version),
-			  cred, 0, &rpcbuf, np, -1);
+			  cred, strlen (name), &rpcbuf, np, -1);
   if (! p) {
     pthread_mutex_unlock (&np->lock);
     return errno;
@@ -1464,7 +1475,7 @@ netfs_attempt_unlink (struct iouser *cred, struct node *dir,
     netfs_nrele (np);
 
   p = nfs_initialize_rpc (NFSPROC_REMOVE (protocol_version),
-			  cred, 0, &rpcbuf, dir, -1);
+			  cred, strlen (name), &rpcbuf, dir, -1);
   if (! p)
     return errno;
 
@@ -1532,7 +1543,8 @@ netfs_attempt_rename (struct iouser *cred, struct node *fromdir,
   pthread_mutex_lock (&fromdir->lock);
   purge_lookup_cache (fromdir, fromname, strlen (fromname));
   p = nfs_initialize_rpc (NFSPROC_RENAME (protocol_version),
-			  cred, 0, &rpcbuf, fromdir, -1);
+			  cred, strlen (fromname) + strlen (toname), &rpcbuf,
+			  fromdir, -1);
   if (! p)
     {
       pthread_mutex_unlock (&fromdir->lock);
@@ -1863,6 +1875,8 @@ fetch_directory (struct iouser *cred, struct node *dir,
   char cookie[NFS_MAXCOOKIESIZE];
   const unsigned int cookie_size =
     (protocol_version == 2 ? NFS2_COOKIESIZE : NFS3_COOKIESIZE);
+  size_t reply_len;
+  int *end;
 
   bufmalloced = read_size;
 
@@ -1899,7 +1913,7 @@ fetch_directory (struct iouser *cred, struct node *dir,
 	}
 
       *(p++) = ntohl (read_size);
-      err = conduct_rpc (&rpcbuf, &p);
+      err = conduct_rpc_len (&rpcbuf, &p, &reply_len);
       if (err)
 	{
 	  free (rpcbuf);
@@ -1927,6 +1941,10 @@ fetch_directory (struct iouser *cred, struct node *dir,
 	  p += INTSIZE (sizeof (cookieverf));
 	}
 
+      end = (int *) rpcbuf + reply_len / sizeof (int);
+      if (end - p < 2)
+	goto bad_reply;
+
       isnext = ntohl (*p);
       p++;
 
@@ -1934,8 +1952,14 @@ fetch_directory (struct iouser *cred, struct node *dir,
       while (isnext)
 	{
 	  ino_t fileno;
-	  int namlen;
+	  size_t namlen;
 	  int reclen;
+
+	  /* What there must be besides the name: the number of the file,
+	     which is as long as a cookie, the length of the name, the
+	     cookie, and two words behind the last entry.  */
+	  if (end - p < 2 * INTSIZE (cookie_size) + 3)
+	    goto bad_reply;
 
 	  if (protocol_version == 2)
 	    {
@@ -1947,6 +1971,8 @@ fetch_directory (struct iouser *cred, struct node *dir,
 
 	  namlen = ntohl (*p);
 	  p++;
+	  if (namlen > (end - p - INTSIZE (cookie_size) - 2) * sizeof (int))
+	    goto bad_reply;
 
 	  /* There's a hidden +1 here for the null byte and -1 because d_name
 	     has a size of one already in the sizeof.  */
@@ -1959,7 +1985,8 @@ fetch_directory (struct iouser *cred, struct node *dir,
 	      char *newbuf;
 	      size_t current_size = bp - buf;
 
-	      newbuf = realloc (buf, bufmalloced *= 2);
+	      bufmalloced = bufmalloced * 2 + reclen;
+	      newbuf = realloc (buf, bufmalloced);
 	      assert_backtrace (newbuf);
 	      if (newbuf != buf)
 		bp = newbuf + current_size;
@@ -1995,6 +2022,11 @@ fetch_directory (struct iouser *cred, struct node *dir,
   *bufp = buf;
   *bufsizep = bufmalloced;
   return 0;
+
+ bad_reply:
+  free (rpcbuf);
+  free (buf);
+  return EIO;
 }
 
 

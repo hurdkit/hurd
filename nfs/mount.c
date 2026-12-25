@@ -296,11 +296,14 @@ mount_root (char *name, char *host)
   if (!err)
     {
       /* Create the node for root */
-      xdr_decode_fhandle (p, &np);
-      pthread_mutex_unlock (&np->lock);
-      free(rpcbuf);
+      if (xdr_decode_fhandle (p, &np))
+	{
+	  pthread_mutex_unlock (&np->lock);
+	  free(rpcbuf);
 
-      return np;
+	  return np;
+	}
+      error (0, EIO, "%s", name);
     }
 
 error_with_rpcbuf:

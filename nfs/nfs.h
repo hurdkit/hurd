@@ -191,6 +191,7 @@ int *register_fresh_stat (struct node *, int *);
 /* rpc.c */
 int *initialize_rpc (int, int, int, size_t, void **, uid_t, gid_t, gid_t);
 error_t conduct_rpc (void **, int **);
+error_t conduct_rpc_len (void **, int **, size_t *);
 void *timeout_service_thread (void *);
 void *rpc_receive_thread (void *);
 

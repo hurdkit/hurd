@@ -18,6 +18,7 @@
    along with this program; if not, write to the Free Software
    Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111, USA. */
 
+#include <limits.h>
 #include <string.h>
 #include <stdio.h>
 #include <hurd/paths.h>
@@ -70,9 +71,16 @@ netfs_S_file_get_translator (struct protid *user,
 	  free (string);
 	}
     }
+  else if (S_ISLNK (np->nn_stat.st_mode)
+	   && (np->nn_stat.st_size < 0
+	       || np->nn_stat.st_size > UINT_MAX - sizeof _HURD_SYMLINK - 1))
+    /* The size is what the file system says, it can be anything.  The reply
+       has room for this many bytes.  */
+    err = EFBIG;
   else if (S_ISLNK (np->nn_stat.st_mode))
     {
-      unsigned int len = sizeof _HURD_SYMLINK + np->nn_stat.st_size + 1;
+      size_t linklen = np->nn_stat.st_size;
+      unsigned int len = sizeof _HURD_SYMLINK + linklen + 1;
 
       if (len  > *translen)
 	{
@@ -91,8 +99,18 @@ netfs_S_file_get_translator (struct protid *user,
 				    *trans + sizeof _HURD_SYMLINK);
       if (!err)
 	{
-	  (*trans)[sizeof _HURD_SYMLINK + np->nn_stat.st_size] = '\0';
-	  *translen = len;
+	  char *text = *trans + sizeof _HURD_SYMLINK;
+	  unsigned int used;
+
+	  /* The size of a link need not be the length of its target, and
+	     reading the link can have changed the size.  */
+	  linklen = strnlen (text, linklen);
+	  text[linklen] = '\0';
+	  used = sizeof _HURD_SYMLINK + linklen + 1;
+	  if (len > *translen && round_page (used) < round_page (len))
+	    munmap (*trans + round_page (used),
+		    round_page (len) - round_page (used));
+	  *translen = used;
 	}
       else
 	if (len > *translen)

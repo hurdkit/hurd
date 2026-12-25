@@ -21,6 +21,9 @@
 #include "netfs.h"
 #include "io_S.h"
 #include <fcntl.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/mman.h>
 
 kern_return_t
@@ -66,6 +69,11 @@ netfs_S_io_read (struct protid *user,
 
   if (start < 0)
     err = EINVAL;
+  else if (S_ISLNK (node->nn_stat.st_mode)
+	   && (node->nn_stat.st_size < 0
+	       || (uint64_t) node->nn_stat.st_size >= SIZE_MAX))
+    /* The size is what the file system says, it can be anything.  */
+    err = EFBIG;
   else if (S_ISLNK (node->nn_stat.st_mode))
     /* Read from a symlink.  */
     {
@@ -81,20 +89,25 @@ netfs_S_io_read (struct protid *user,
 	  data_size = 0;
 	  err = 0;
 	}
-      else if (amount < size || start > 0)
-	{
-	  char *whole_link = alloca (size);
-	  err = netfs_attempt_readlink (user->user, node, whole_link);
-	  if (! err)
-	    {
-	      memcpy (*data, whole_link + start, amount);
-	      data_size = amount;
-	    }
-	}
       else
 	{
-	  err = netfs_attempt_readlink (user->user, node, *data);
-	  data_size = amount;
+	  /* Some file systems write a null behind the target, for which *DATA
+	     need not have room.  */
+	  char *whole_link = malloc (size + 1);
+	  err = (whole_link
+		 ? netfs_attempt_readlink (user->user, node, whole_link)
+		 : ENOMEM);
+	  if (! err)
+	    {
+	      /* The size of a link need not be the length of its target.  */
+	      size = strnlen (whole_link, size);
+	      if (start >= size)
+		data_size = 0;
+	      else
+		data_size = amount < size - start ? amount : size - start;
+	      memcpy (*data, whole_link + start, data_size);
+	    }
+	  free (whole_link);
 	}
     }
   else
