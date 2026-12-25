@@ -375,7 +375,7 @@ xattr_entry_replace (struct ext2_xattr_header *header,
   old_size = EXT2_XATTR_ALIGN (le32toh (position->e_value_size));
   new_size = EXT2_XATTR_ALIGN (len);
 
-  if (rest < 4 || new_size - old_size > rest - 4)
+  if (rest < 4 || (new_size > old_size && new_size - old_size > rest - 4))
     return ERANGE;
 
   if (new_size != old_size)
@@ -400,7 +400,13 @@ xattr_entry_replace (struct ext2_xattr_header *header,
 	  entry = EXT2_XATTR_ENTRY_NEXT (entry);
 	}
 
-      position->e_value_offs = htole16 (start - (new_size - old_size));
+      position->e_value_offs = htole16 (start + old_size - new_size);
+
+      /* A shorter value leaves old bytes in the gap between the entries
+	 and the values.  It has to stay zero: xattr_entry_create does not
+	 write the end mark of the entry list.  */
+      if (new_size < old_size)
+	memset ((char *) header + start, 0, old_size - new_size);
     }
 
   position->e_value_size = htole32 (len);
