@@ -29,6 +29,7 @@
 #include <assert-backtrace.h>
 
 #include <mach/mach.h>
+#include <mach/mach_traps.h>	/* mach_print */
 #include <device/device.h>
 #include <hurd.h>
 

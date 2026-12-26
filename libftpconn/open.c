@@ -195,7 +195,11 @@ ftp_conn_open (struct ftp_conn *conn)
   if (csock < 0)
     return errno;
 
+#if defined(__GNU__)
+  /* BSD-derived socket stacks (including the Hurd's) have a sin_len
+     member; Linux's struct sockaddr_in does not.  */
   ftp_addr.sin_len = sizeof ftp_addr;
+#endif
   ftp_addr.sin_family = conn->params->addr_type;
   ftp_addr.sin_addr = *(struct in_addr *)conn->params->addr;
   ftp_addr.sin_port = ftp_port;

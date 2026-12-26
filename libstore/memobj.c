@@ -101,7 +101,10 @@ memobj_memcpy (memory_object_t memobj,
   jmp_buf buf;
   void fault (int signo, long int sigcode, struct sigcontext *scp)
     {
+#ifdef __GNU__
+      /* struct sigcontext has a Mach error code member on the Hurd only.  */
       assert_backtrace (scp->sc_error == EKERN_MEMORY_ERROR);
+#endif
       err = EIO;
       to_copy -= sigcode - window;
       siglongjmp (buf, 1);
