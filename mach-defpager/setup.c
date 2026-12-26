@@ -74,7 +74,7 @@ S_default_pager_paging_storage_new (mach_port_t pager,
     /* We can't write disk blocks larger than pages.  */
     return EINVAL;
 
-  fdp = malloc (offsetof (struct file_direct, runs[nrun]));
+  fdp = malloc (offsetof (struct file_direct, runs[nrun / 2]));
   if (fdp == 0)
     return ENOMEM;
 
@@ -83,10 +83,10 @@ S_default_pager_paging_storage_new (mach_port_t pager,
   fdp->fd_bsize = sizes[DEV_GET_RECORDS_RECORD_SIZE];
   fdp->nruns = nrun / 2;
   fdp->fd_size = 0;
-  for (i = 0; i < nrun; i += 2)
+  for (i = 0; i < nrun / 2; ++i)
     {
-      fdp->runs[i].start = runs[i];
-      fdp->runs[i].length = runs[i + 1];
+      fdp->runs[i].start = runs[2 * i];
+      fdp->runs[i].length = runs[2 * i + 1];
       if (fdp->runs[i].start + fdp->runs[i].length > devsize)
 	{
 	  free (fdp);
@@ -135,7 +135,7 @@ page_read_file_direct (struct file_direct *fdp,
   assert_backtrace (offset + (size >> fdp->bshift) <= fdp->fd_size);
 
   /* Find the run containing the beginning of the page.  */
-  for (r = fdp->runs; offset > r->length; ++r)
+  for (r = fdp->runs; offset >= r->length; ++r)
     offset -= r->length;
 
   if (offset + (size >> fdp->bshift) <= r->length)
@@ -154,15 +154,19 @@ page_read_file_direct (struct file_direct *fdp,
   readloc = (char *) *addr;
   do
     {
+      vm_size_t segsize;
+
       readloc += nread;
       offset += nread >> fdp->bshift;
-      if (offset > r->length)
+      if (offset >= r->length)
 	offset -= r++->length;
 
       /* We always get another out-of-line page, so we have to copy
 	 out of that page and deallocate it.  */
-      err = device_read (fdp->device, 0, r->start + offset,
-			 (r->length - offset) << fdp->bshift,
+      segsize = (r->length - offset) << fdp->bshift;
+      if (segsize > size)
+	segsize = size;
+      err = device_read (fdp->device, 0, r->start + offset, segsize,
 			 &page, &nread);
       if (err)
 	{
@@ -199,7 +203,7 @@ page_write_file_direct(struct file_direct *fdp,
   assert_backtrace (offset + (size >> fdp->bshift) <= fdp->fd_size);
 
   /* Find the run containing the beginning of the page.  */
-  for (r = fdp->runs; offset > r->length; ++r)
+  for (r = fdp->runs; offset >= r->length; ++r)
     offset -= r->length;
 
   if (offset + (size >> fdp->bshift) <= r->length)
@@ -222,11 +226,11 @@ page_write_file_direct(struct file_direct *fdp,
   size -= wrote;
   do
     {
-      mach_msg_type_number_t segsize;
+      vm_size_t segsize;
 
       addr += wrote;
       offset += wrote >> fdp->bshift;
-      if (offset > r->length)
+      if (offset >= r->length)
 	offset -= r++->length;
 
       segsize = (r->length - offset) << fdp->bshift;
