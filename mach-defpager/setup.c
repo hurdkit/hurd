@@ -154,6 +154,8 @@ page_read_file_direct (struct file_direct *fdp,
   readloc = (char *) *addr;
   do
     {
+      vm_size_t segsize;
+
       readloc += nread;
       offset += nread >> fdp->bshift;
       if (offset > r->length)
@@ -161,8 +163,10 @@ page_read_file_direct (struct file_direct *fdp,
 
       /* We always get another out-of-line page, so we have to copy
 	 out of that page and deallocate it.  */
-      err = device_read (fdp->device, 0, r->start + offset,
-			 (r->length - offset) << fdp->bshift,
+      segsize = (r->length - offset) << fdp->bshift;
+      if (segsize > size)
+	segsize = size;
+      err = device_read (fdp->device, 0, r->start + offset, segsize,
 			 &page, &nread);
       if (err)
 	{
@@ -222,7 +226,7 @@ page_write_file_direct(struct file_direct *fdp,
   size -= wrote;
   do
     {
-      mach_msg_type_number_t segsize;
+      vm_size_t segsize;
 
       addr += wrote;
       offset += wrote >> fdp->bshift;
