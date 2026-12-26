@@ -1,0 +1,42 @@
+fatal: No names found, cannot describe anything.
+make -C libshouldbeinlibc all
+make -C libhurdbugaddr all
+make -C libftpconn all
+make -C libhurd-slab all
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+make -C libbpf all
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+make -C libirqhelp all
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+make -C defpager all
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/ugids-verify.c  | sed > ugids-verify.d.new -e 's%ugids-verify\.o:%ugids-verify.o ugids-verify_pic.o ugids-verify_p.o ugids-verify.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libbpf -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libbpf/bpf_impl.c  | sed > bpf_impl.d.new -e 's%bpf_impl\.o:%bpf_impl.o bpf_impl_pic.o bpf_impl_p.o bpf_impl.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libirqhelp'
+make[1]: *** No rule to make target 'device/device.h', needed by 'irqhelp.o'.  Stop.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libirqhelp'
+make: *** [../Makefile:273: libirqhelp] Error 2
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/ugids-auth.c  | sed > ugids-auth.d.new -e 's%ugids-auth\.o:%ugids-auth.o ugids-auth_pic.o ugids-auth_p.o ugids-auth.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make: *** Waiting for unfinished jobs....
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/defpager'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/defpager'
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/nullauth.c  | sed > nullauth.d.new -e 's%nullauth\.o:%nullauth.o nullauth_pic.o nullauth_p.o nullauth.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f nullauth.d.new nullauth.d
+mv -f bpf_impl.d.new bpf_impl.d
+mv -f ugids-verify.d.new ugids-verify.d
+mv -f ugids-auth.d.new ugids-auth.d
+make[1]: *** No rule to make target 'hurd/acpi.h', needed by 'bpf_impl.o'.  Stop.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+make: *** [../Makefile:273: libbpf] Error 2
+make[1]: *** No rule to make target 'hurd/auth.h', needed by 'exec-reauth.o'.  Stop.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+make: *** [../Makefile:273: libshouldbeinlibc] Error 2
+BUILD_RC=2

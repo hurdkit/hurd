@@ -393,7 +393,9 @@ diskfs_get_directs (struct node *dp,
 
 	  userp->d_type = DT_UNKNOWN;
 	  userp->d_reclen = reclen;
+#ifdef __GNU__
 	  userp->d_namlen = namlen;
+	  #endif /* struct dirent has d_namlen on the Hurd only.  */
 	  memcpy (userp->d_name, name, namlen);
 	  userp->d_name[namlen] = '\0';
 

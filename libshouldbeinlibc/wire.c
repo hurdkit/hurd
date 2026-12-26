@@ -26,6 +26,7 @@
 #include <elf.h>
 #include <mach/gnumach.h>
 #include <mach/vm_param.h>
+#include <mach_init.h>
 
 /* Wire down all memory currently allocated at START for LEN bytes;
    host_priv is the privileged host port. */

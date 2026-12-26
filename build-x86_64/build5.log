@@ -1,0 +1,93 @@
+fatal: No names found, cannot describe anything.
+make -C libshouldbeinlibc all
+make -C libhurdbugaddr all
+make -C libftpconn all
+make -C libhurd-slab all
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+make -C libbpf all
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/exec-reauth.c  | sed > exec-reauth.d.new -e 's%exec-reauth\.o:%exec-reauth.o exec-reauth_pic.o exec-reauth_p.o exec-reauth.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+make -C libirqhelp all
+echo '#include "../libhurd-slab/slab.h"' > ../include/hurd/slab.h
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libhurd-slab -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libhurd-slab/slab.c  | sed > slab.d.new -e 's%slab\.o:%slab.o slab_pic.o slab_p.o slab.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+echo '#include "../libbpf/bpf_impl.h"' > ../include/hurd/bpf_impl.h
+echo '#include "../libbpf/queue.h"' > ../include/hurd/queue.h
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libbpf -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libbpf/bpf_impl.c  | sed > bpf_impl.d.new -e 's%bpf_impl\.o:%bpf_impl.o bpf_impl_pic.o bpf_impl_p.o bpf_impl.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libirqhelp'
+echo '#include "../libirqhelp/irqhelp.h"' > ../include/hurd/irqhelp.h
+make[1]: *** No rule to make target 'device/device.h', needed by 'irqhelp.o'.  Stop.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libirqhelp'
+make: *** [../Makefile:273: libirqhelp] Error 2
+make: *** Waiting for unfinished jobs....
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libbpf -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libbpf/queue.c  | sed > queue.d.new -e 's%queue\.o:%queue.o queue_pic.o queue_p.o queue.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f queue.d.new queue.d
+mv -f slab.d.new slab.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/portinfo.c  | sed > portinfo.d.new -e 's%portinfo\.o:%portinfo.o portinfo_pic.o portinfo_p.o portinfo.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f exec-reauth.d.new exec-reauth.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/fsysops.c  | sed > fsysops.d.new -e 's%fsysops\.o:%fsysops.o fsysops_pic.o fsysops_p.o fsysops.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/idvec-auth.c  | sed > idvec-auth.d.new -e 's%idvec-auth\.o:%idvec-auth.o idvec-auth_pic.o idvec-auth_p.o idvec-auth.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f fsysops.d.new fsysops.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libshouldbeinlibc/ugids-verify-auth.c  | sed > ugids-verify-auth.d.new -e 's%ugids-verify-auth\.o:%ugids-verify-auth.o ugids-verify-auth_pic.o ugids-verify-auth_p.o ugids-verify-auth.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f bpf_impl.d.new bpf_impl.d
+mv -f portinfo.d.new portinfo.d
+mv -f idvec-auth.d.new idvec-auth.d
+make[1]: *** No rule to make target 'hurd/ioctl.h', needed by 'bpf_impl.o'.  Stop.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+make: *** [../Makefile:273: libbpf] Error 2
+mv -f ugids-verify-auth.d.new ugids-verify-auth.d
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o exec-reauth.o ../../libshouldbeinlibc/exec-reauth.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o maptime-funcs.o ../../libshouldbeinlibc/maptime-funcs.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libshouldbeinlibc -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o canon-host.o ../../libshouldbeinlibc/canon-host.c
+make[1]: *** No rule to make target 'device/device.h', needed by 'maptime.o'.  Stop.
+make[1]: *** Waiting for unfinished jobs....
+In file included from /usr/include/x86_64-linux-gnu/mach/mach_types.h:41,
+                 from ./mach.h:11,
+                 from ../../libshouldbeinlibc/exec-reauth.c:22:
+/usr/local/include/mach/memory_object.h:67:9: error: unknown type name ‘vm_prot_t’
+   67 |         vm_prot_t desired_access
+      |         ^~~~~~~~~
+/usr/local/include/mach/memory_object.h:82:9: error: unknown type name ‘vm_prot_t’
+   82 |         vm_prot_t desired_access
+      |         ^~~~~~~~~
+/usr/local/include/mach/memory_object.h:145:9: error: unknown type name ‘memory_object_copy_strategy_t’
+  145 |         memory_object_copy_strategy_t copy_strategy
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./mach.h:325:9: error: unknown type name ‘memory_object_copy_strategy_t’
+  325 |         memory_object_copy_strategy_t *copy_strategy
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./mach.h:351:9: error: unknown type name ‘memory_object_return_t’; did you mean ‘_memory_object_user_’?
+  351 |         memory_object_return_t should_return,
+      |         ^~~~~~~~~~~~~~~~~~~~~~
+      |         _memory_object_user_
+./mach.h:578:9: error: unknown type name ‘memory_object_copy_strategy_t’
+  578 |         memory_object_copy_strategy_t copy_strategy
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./mach.h:591:9: error: unknown type name ‘memory_object_copy_strategy_t’
+  591 |         memory_object_copy_strategy_t copy_strategy,
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../../libshouldbeinlibc/exec-reauth.c: In function ‘reauth’:
+../../libshouldbeinlibc/exec-reauth.c:53:29: error: implicit declaration of function ‘mach_reply_port’ [-Wimplicit-function-declaration]
+   53 |           mach_port_t ref = mach_reply_port ();
+      |                             ^~~~~~~~~~~~~~~
+../../libshouldbeinlibc/exec-reauth.c:63:30: error: implicit declaration of function ‘mach_port_mod_refs’ [-Wimplicit-function-declaration]
+   63 |           error_t refs_err = mach_port_mod_refs (mach_task_self (), ref,
+      |                              ^~~~~~~~~~~~~~~~~~
+../../libshouldbeinlibc/exec-reauth.c:63:50: error: implicit declaration of function ‘mach_task_self’ [-Wimplicit-function-declaration]
+   63 |           error_t refs_err = mach_port_mod_refs (mach_task_self (), ref,
+      |                                                  ^~~~~~~~~~~~~~
+../../libshouldbeinlibc/exec-reauth.c:77:19: error: implicit declaration of function ‘mach_port_deallocate’ [-Wimplicit-function-declaration]
+   77 |                   mach_port_deallocate (mach_task_self (), newport);
+      |                   ^~~~~~~~~~~~~~~~~~~~
+make[1]: *** [<builtin>: exec-reauth.o] Error 1
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+make: *** [../Makefile:273: libshouldbeinlibc] Error 2
+BUILD_RC=2

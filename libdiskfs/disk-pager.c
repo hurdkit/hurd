@@ -98,6 +98,8 @@ fault_handler (int sig, long int sigcode, struct sigcontext *scp)
 #ifndef NDEBUG
   if (diskfs_exception_diu == NULL)
     {
+#ifdef __GNU__
+      /* struct sigcontext has Mach pc/error members on the Hurd only.  */
       error (0, 0,
 	     "BUG: unexpected fault on disk image (%d, %#lx) in [%#lx,%#lx)"
 	     " eip %#zx err %#x",
@@ -105,6 +107,7 @@ fault_handler (int sig, long int sigcode, struct sigcontext *scp)
 	     preemptor.first, preemptor.last,
 	     scp->sc_pc, scp->sc_error);
       assert_backtrace (scp->sc_error == EKERN_MEMORY_ERROR);
+#endif
       err = pager_get_error (diskfs_disk_pager, sigcode);
       assert_backtrace (err);
       assert_perror_backtrace (err);
@@ -117,7 +120,10 @@ fault_handler (int sig, long int sigcode, struct sigcontext *scp)
   diskfs_exception_diu = diskfs_exception_diu->next;
 
   /* Fetch the error code from the pager.  */
+#ifdef __GNU__
+  /* struct sigcontext has a Mach error code member on the Hurd only.  */
   assert_backtrace (scp->sc_error == EKERN_MEMORY_ERROR);
+#endif
   err = pager_get_error (diskfs_disk_pager, sigcode);
   assert_backtrace (err);
 

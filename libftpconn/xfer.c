@@ -105,7 +105,7 @@ ftp_conn_finish_open_actv_data (struct ftp_conn *conn, int *data)
 {
   struct sockaddr_in rmt_addr;
   socklen_t rmt_addr_len = sizeof rmt_addr;
-  int real = accept (*data, &rmt_addr, &rmt_addr_len);
+  int real = accept (*data, (struct sockaddr *) &rmt_addr, &rmt_addr_len);
 
   close (*data);
 
@@ -149,7 +149,11 @@ ftp_conn_start_open_data (struct ftp_conn *conn, int *data)
 
 	  if (dsock < 0)
 	    err = errno;
+#if defined(__GNU__)
 	  else if (connect (dsock, addr, addr->sa_len) < 0)
+#else
+	  else if (connect (dsock, addr, sizeof (struct sockaddr)) < 0)
+#endif
 	    {
 	      err = errno;
 	      close (dsock);

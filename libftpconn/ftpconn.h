@@ -31,6 +31,14 @@
 #define __need_error_t
 #include <errno.h>
 
+/* EGRATUITOUS is a Hurd-specific error code (105 in the Hurd error
+   space), provided by glibc's sysdeps/mach/hurd headers.  Libc headers
+   for other systems (e.g. Linux, used when cross-porting) do not define
+   it, so provide a fallback.  */
+#ifndef EGRATUITOUS
+#define EGRATUITOUS 105
+#endif
+
 #ifndef __error_t_defined
 typedef int error_t;
 #define __error_t_defined

@@ -25,6 +25,8 @@
 
 #include <pthread.h>		/* For conditions & mutexes */
 #include <features.h>
+#include <mach_init.h>		/* mach_task_self, mach_host_self, vm_page_size... */
+#include <mach/mach_port.h>	/* mach_port_deallocate... */
 
 #ifdef PIPE_DEFINE_EI
 #define PIPE_EI

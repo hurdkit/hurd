@@ -1,0 +1,527 @@
+fatal: No names found, cannot describe anything.
+make -C libshouldbeinlibc directory-depend no_deps=t
+make -C libihash directory-depend no_deps=t
+make -C libiohelp directory-depend no_deps=t
+make -C libports directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+rm -f ../libshouldbeinlibc.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libiohelp'
+rm -f ../libiohelp.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libihash'
+rm -f ../libihash.d
+echo libshouldbeinlibc:   > ../libshouldbeinlibc.d
+echo libihash:  libshouldbeinlibc > ../libihash.d
+echo libiohelp:  libshouldbeinlibc > ../libiohelp.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libihash'
+make -C libpager directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libiohelp'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libports'
+rm -f ../libports.d
+make -C libfshelp directory-depend no_deps=t
+echo libports:  libihash libshouldbeinlibc > ../libports.d
+make -C libdiskfs directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libports'
+make -C libtrivfs directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libpager'
+rm -f ../libpager.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libfshelp'
+rm -f ../libfshelp.d
+echo libpager:  libports > ../libpager.d
+echo libfshelp:  libshouldbeinlibc libiohelp libports libihash > ../libfshelp.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libdiskfs'
+rm -f ../libdiskfs.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libfshelp'
+make -C libps directory-depend no_deps=t
+echo libdiskfs:  libfshelp libiohelp libstore libports libshouldbeinlibc libpager libihash > ../libdiskfs.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libtrivfs'
+rm -f ../libtrivfs.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libdiskfs'
+echo libtrivfs:  libfshelp libiohelp libports libshouldbeinlibc > ../libtrivfs.d
+make -C libnetfs directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libpager'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libtrivfs'
+make -C libpipe directory-depend no_deps=t
+make -C libstore directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libps'
+rm -f ../libps.d
+echo libps:  libihash libshouldbeinlibc > ../libps.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libps'
+make -C libhurdbugaddr directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libpipe'
+rm -f ../libpipe.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libstore'
+rm -f ../libstore.d
+echo libstore:  libshouldbeinlibc > ../libstore.d
+echo libpipe:  libports > ../libpipe.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libnetfs'
+rm -f ../libnetfs.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libstore'
+echo libnetfs:  libfshelp libiohelp libports libshouldbeinlibc > ../libnetfs.d
+make -C libftpconn directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libpipe'
+make -C libcons directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libnetfs'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+rm -f ../libhurdbugaddr.d
+make -C libhurd-slab directory-depend no_deps=t
+echo libhurdbugaddr:   > ../libhurdbugaddr.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+make -C libbpf directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+rm -f ../libftpconn.d
+echo libftpconn:   > ../libftpconn.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+rm -f ../libhurd-slab.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libcons'
+rm -f ../libcons.d
+echo libcons:  libports > ../libcons.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+echo libhurd-slab:   > ../libhurd-slab.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libcons'
+make -C libmachdev directory-depend no_deps=t
+make -C libirqhelp directory-depend no_deps=t
+make -C auth directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+rm -f ../libbpf.d
+echo libbpf:   > ../libbpf.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/auth'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+make -C proc directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libmachdev'
+rm -f ../libmachdev.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libirqhelp'
+rm -f ../libirqhelp.d
+echo libmachdev:  libports libtrivfs > ../libmachdev.d
+echo libirqhelp:   > ../libirqhelp.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/proc'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libirqhelp'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libmachdev'
+make -C exec directory-depend no_deps=t
+rm -f ../auth.d
+make -C term directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/exec'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo auth: libhurdbugaddr libports libihash libshouldbeinlibc > ../auth.d
+../../Makeconf:357: warning: overriding recipe for target 'exec.static'
+rm -f ../proc.d
+../../Makeconf:350: warning: ignoring old recipe for target 'exec.static'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/term'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/auth'
+make -C ext2fs directory-depend no_deps=t
+echo proc: libhurdbugaddr libihash libports libshouldbeinlibc > ../proc.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/proc'
+make -C isofs directory-depend no_deps=t
+rm -f ../exec.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/ext2fs'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+rm -f ../term.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/isofs'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo exec: libhurdbugaddr libtrivfs libfshelp libiohelp libports libihash libshouldbeinlibc > ../exec.d
+rm -f ../ext2fs.d
+echo term: libhurdbugaddr libtrivfs libfshelp libiohelp libports libihash libshouldbeinlibc > ../term.d
+echo ext2fs: libhurdbugaddr libdiskfs libpager libiohelp libfshelp libstore libports libihash libshouldbeinlibc > ../ext2fs.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/term'
+make -C tmpfs directory-depend no_deps=t
+rm -f ../isofs.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/exec'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/ext2fs'
+make -C fatfs directory-depend no_deps=t
+echo isofs: libhurdbugaddr libdiskfs libiohelp libfshelp libstore libpager libports libihash libshouldbeinlibc > ../isofs.d
+make -C storeio directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/tmpfs'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/isofs'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/fatfs'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make -C pflocal directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/storeio'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/pflocal'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+rm -f ../tmpfs.d
+../../Makeconf:357: warning: overriding recipe for target 'storeio.static'
+../../Makeconf:350: warning: ignoring old recipe for target 'storeio.static'
+echo tmpfs: libhurdbugaddr libdiskfs libpager libiohelp libfshelp libstore libports libihash libshouldbeinlibc > ../tmpfs.d
+rm -f ../fatfs.d
+echo fatfs: libhurdbugaddr libdiskfs libiohelp libfshelp libstore libpager libports libihash libshouldbeinlibc > ../fatfs.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/tmpfs'
+rm -f ../pflocal.d
+make -C pfinet directory-depend no_deps=t
+rm -f ../storeio.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/fatfs'
+make -C defpager directory-depend no_deps=t
+echo pflocal: libhurdbugaddr libpipe libtrivfs libiohelp libfshelp libports libihash libshouldbeinlibc > ../pflocal.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/pflocal'
+echo storeio: libhurdbugaddr libnetfs libpager libfshelp libiohelp libstore libports libihash libshouldbeinlibc > ../storeio.d
+make -C mach-defpager directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/pfinet'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/storeio'
+make -C login directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/mach-defpager'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/defpager'
+rm -f ../defpager.d
+rm -f ../pfinet.d
+echo defpager:   > ../defpager.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/login'
+rm -f ../login.d
+rm -f ../mach-defpager.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/defpager'
+echo pfinet: libhurdbugaddr libtrivfs libfshelp libports libihash libshouldbeinlibc libiohelp > ../pfinet.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/pfinet'
+echo mach-defpager: libhurdbugaddr libihash libshouldbeinlibc > ../mach-defpager.d
+make -C daemons directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/mach-defpager'
+echo login:   > ../login.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/login'
+make -C boot directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/daemons'
+../../Makeconf:314: warning: overriding recipe for target '/libexec'
+../../Makeconf:250: warning: ignoring old recipe for target '/libexec'
+make -C console directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/boot'
+../../Makeconf:314: warning: overriding recipe for target '/bin'
+../../Makeconf:250: warning: ignoring old recipe for target '/bin'
+make -C hostmux directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/console'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+rm -f ../daemons.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/hostmux'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo daemons: libhurdbugaddr libfshelp libports libshouldbeinlibc > ../daemons.d
+rm -f ../boot.d
+echo boot: libhurdbugaddr libstore libshouldbeinlibc libihash > ../boot.d
+rm -f ../console.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/boot'
+make -C usermux directory-depend no_deps=t
+echo console: libhurdbugaddr libnetfs libfshelp libiohelp libpager libports libihash libshouldbeinlibc > ../console.d
+rm -f ../hostmux.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/daemons'
+make -C ftpfs directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/console'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/usermux'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo hostmux: libhurdbugaddr libnetfs libfshelp libiohelp libports libihash libshouldbeinlibc > ../hostmux.d
+make -C trans directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/hostmux'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/ftpfs'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make -C console-client directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/console-client'
+../../Makeconf:314: warning: overriding recipe for target '/bin'
+../../Makeconf:250: warning: ignoring old recipe for target '/bin'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/trans'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+rm -f ../ftpfs.d
+echo ftpfs: libhurdbugaddr libnetfs libfshelp libiohelp libports libihash libftpconn libshouldbeinlibc > ../ftpfs.d
+rm -f ../usermux.d
+rm -f ../console-client.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/ftpfs'
+rm -f ../trans.d
+echo usermux: libhurdbugaddr libnetfs libfshelp libiohelp libports libihash libshouldbeinlibc > ../usermux.d
+make -C utils directory-depend no_deps=t
+echo console-client: libhurdbugaddr libcons libports libnetfs libfshelp libiohelp libihash libshouldbeinlibc > ../console-client.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/usermux'
+echo trans: libhurdbugaddr libports libnetfs libtrivfs libiohelp libfshelp libpipe libihash libshouldbeinlibc > ../trans.d
+make -C sutils directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/console-client'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/utils'
+../../Makeconf:314: warning: overriding recipe for target '/bin'
+../../Makeconf:250: warning: ignoring old recipe for target '/bin'
+make -C libfshelp-tests directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/trans'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libfshelp-tests'
+../../Makeconf:314: warning: overriding recipe for target '/bin'
+../../Makeconf:250: warning: ignoring old recipe for target '/bin'
+make -C benchmarks directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/sutils'
+../../Makeconf:314: warning: overriding recipe for target '/sbin'
+../../Makeconf:250: warning: ignoring old recipe for target '/sbin'
+rm -f ../utils.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/benchmarks'
+../../Makeconf:314: warning: overriding recipe for target '/bin'
+../../Makeconf:250: warning: ignoring old recipe for target '/bin'
+rm -f ../libfshelp-tests.d
+echo utils: libhurdbugaddr libps libihash libstore libfshelp libports libftpconn libshouldbeinlibc > ../utils.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/utils'
+make -C fstests directory-depend no_deps=t
+echo libfshelp-tests: libhurdbugaddr libfshelp libports libihash libshouldbeinlibc > ../libfshelp-tests.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libfshelp-tests'
+rm -f ../sutils.d
+make -C procfs directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/fstests'
+../../Makeconf:314: warning: overriding recipe for target '/bin'
+../../Makeconf:250: warning: ignoring old recipe for target '/bin'
+rm -f ../benchmarks.d
+echo sutils: libhurdbugaddr libstore libshouldbeinlibc > ../sutils.d
+echo benchmarks: libhurdbugaddr  > ../benchmarks.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/procfs'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/benchmarks'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/sutils'
+make -C startup directory-depend no_deps=t
+make -C init directory-depend no_deps=t
+rm -f ../fstests.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/startup'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+rm -f ../procfs.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/init'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo fstests: libhurdbugaddr  > ../fstests.d
+echo procfs: libhurdbugaddr libnetfs libfshelp libiohelp libps libports libihash libshouldbeinlibc > ../procfs.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/fstests'
+make -C devnode directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/procfs'
+rm -f ../startup.d
+make -C eth-multiplexer directory-depend no_deps=t
+rm -f ../init.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/devnode'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo startup: libhurdbugaddr libshouldbeinlibc > ../startup.d
+echo init: libhurdbugaddr  > ../init.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/startup'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/init'
+make -C shutdown directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/eth-multiplexer'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make -C rtc directory-depend no_deps=t
+rm -f ../devnode.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/shutdown'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo devnode: libhurdbugaddr libfshelp libihash libiohelp libports libshouldbeinlibc libtrivfs > ../devnode.d
+rm -f ../eth-multiplexer.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/devnode'
+make -C pci-arbiter directory-depend no_deps=t
+echo eth-multiplexer: libhurdbugaddr libports libihash libiohelp libfshelp libshouldbeinlibc libnetfs libbpf > ../eth-multiplexer.d
+rm -f ../shutdown.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/rtc'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/eth-multiplexer'
+make -C hurd directory-depend no_deps=t
+echo shutdown: libhurdbugaddr libports libshouldbeinlibc libtrivfs libiohelp libihash libfshelp > ../shutdown.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/shutdown'
+make -C doc directory-depend no_deps=t
+rm -f ../rtc.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/pci-arbiter'
+../../Makeconf:314: warning: overriding recipe for target '/hurd'
+../../Makeconf:250: warning: ignoring old recipe for target '/hurd'
+echo rtc: libhurdbugaddr libtrivfs libshouldbeinlibc libports > ../rtc.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/hurd'
+rm -f ../hurd.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/rtc'
+make -C config directory-depend no_deps=t
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/doc'
+../../Makeconf:314: warning: overriding recipe for target '/share/info'
+../../Makeconf:250: warning: ignoring old recipe for target '/share/info'
+rm -f ../pci-arbiter.d
+echo hurd:   > ../hurd.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/hurd'
+echo pci-arbiter: libhurdbugaddr libfshelp libports libshouldbeinlibc libnetfs libiohelp libihash libtrivfs libmachdev > ../pci-arbiter.d
+set -e; (echo "hurd.info hurd.dvi: \\"; grep '^@include ' ../../doc/hurd.texi | \
+	 sed -e 's/^[^ 	]*[ 	]*\([^ 	]*\).*$/	\1 \\/'; \
+	 echo) > hurd.d.new
+make -C release directory-depend no_deps=t
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/pci-arbiter'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/config'
+rm -f ../config.d
+make -C include directory-depend no_deps=t
+echo config:   > ../config.d
+mv -f hurd.d.new hurd.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/config'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/release'
+rm -f ../release.d
+../../Makeconf:314: warning: overriding recipe for target '/share/info'
+../../Makeconf:250: warning: ignoring old recipe for target '/share/info'
+echo release:   > ../release.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/release'
+rm -f ../doc.d
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/include'
+rm -f ../include.d
+echo include:   > ../include.d
+echo doc:   > ../doc.d
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/include'
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/doc'
+fatal: No names found, cannot describe anything.
+sed -e 's/MASTER_HURD_VERSION/\"0.9\"/' \
+  < ../version.h.in > version.h.new
+/bin/sh ../move-if-change version.h.new version.h
+touch stamp-version
+make -C libshouldbeinlibc all
+make -C libhurdbugaddr all
+make -C libftpconn all
+make -C libhurd-slab all
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurdbugaddr'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+make -C libbpf all
+echo '#include "../libftpconn/ftpconn.h"' > ../include/./ftpconn.h
+echo '#include "../libhurd-slab/slab.h"' > ../include/hurd/slab.h
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/addr.c  | sed > addr.d.new -e 's%addr\.o:%addr.o addr_pic.o addr_p.o addr.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libhurd-slab -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libhurd-slab/slab.c  | sed > slab.d.new -e 's%slab\.o:%slab.o slab_pic.o slab_p.o slab.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+echo '#include "../libbpf/bpf_impl.h"' > ../include/hurd/bpf_impl.h
+echo '#include "../libbpf/queue.h"' > ../include/hurd/queue.h
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libbpf -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libbpf/bpf_impl.c  | sed > bpf_impl.d.new -e 's%bpf_impl\.o:%bpf_impl.o bpf_impl_pic.o bpf_impl_p.o bpf_impl.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+make[1]: Entering directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+make[1]: *** No rule to make target 'mach.h', needed by 'exec-reauth.o'.  Stop.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libshouldbeinlibc'
+make: *** [../Makefile:273: libshouldbeinlibc] Error 2
+make: *** Waiting for unfinished jobs....
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/cmd.c  | sed > cmd.d.new -e 's%cmd\.o:%cmd.o cmd_pic.o cmd_p.o cmd.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f addr.d.new addr.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/create.c  | sed > create.d.new -e 's%create\.o:%create.o create_pic.o create_p.o create.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f slab.d.new slab.d
+mv -f bpf_impl.d.new bpf_impl.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libbpf -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libbpf/queue.c  | sed > queue.d.new -e 's%queue\.o:%queue.o queue_pic.o queue_p.o queue.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libhurd-slab -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o slab.o ../../libhurd-slab/slab.c
+mv -f cmd.d.new cmd.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/cwd.c  | sed > cwd.d.new -e 's%cwd\.o:%cwd.o cwd_pic.o cwd_p.o cwd.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f queue.d.new queue.d
+mv -f create.d.new create.d
+make[1]: *** No rule to make target 'mach.h', needed by 'bpf_impl.o'.  Stop.
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libbpf'
+make: *** [../Makefile:273: libbpf] Error 2
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/errs.c  | sed > errs.d.new -e 's%errs\.o:%errs.o errs_pic.o errs_p.o errs.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libhurd-slab -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libhurd-slab/slab.c -DPIC -fPIC -o slab_pic.o
+mv -f errs.d.new errs.d
+mv -f cwd.d.new cwd.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/names.c  | sed > names.d.new -e 's%names\.o:%names.o names_pic.o names_p.o names.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/open.c  | sed > open.d.new -e 's%open\.o:%open.o open_pic.o open_p.o open.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f open.d.new open.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/reply.c  | sed > reply.d.new -e 's%reply\.o:%reply.o reply_pic.o reply_p.o reply.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f names.d.new names.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/rmt.c  | sed > rmt.d.new -e 's%rmt\.o:%rmt.o rmt_pic.o rmt_p.o rmt.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f reply.d.new reply.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/set-type.c  | sed > set-type.d.new -e 's%set-type\.o:%set-type.o set-type_pic.o set-type_p.o set-type.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f rmt.d.new rmt.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/stats.c  | sed > stats.d.new -e 's%stats\.o:%stats.o stats_pic.o stats_p.o stats.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f set-type.d.new set-type.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/unix.c  | sed > unix.d.new -e 's%unix\.o:%unix.o unix_pic.o unix_p.o unix.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f stats.d.new stats.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/xfer.c  | sed > xfer.d.new -e 's%xfer\.o:%xfer.o xfer_pic.o xfer_p.o xfer.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f unix.d.new unix.d
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -I. -I../../libhurd-slab -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libhurd-slab/slab.c -DPROF -pg -o slab_p.o
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/xinl.c  | sed > xinl.d.new -e 's%xinl\.o:%xinl.o xinl_pic.o xinl_p.o xinl.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f xfer.d.new xfer.d
+set -e; gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1 -M -MG ../../libftpconn/fname.c  | sed > fname.d.new -e 's%fname\.o:%fname.o fname_pic.o fname_p.o fname.d: %' -e 's% [^ ]*/gcc-lib/[^ ]*\.h%%g'
+mv -f xinl.d.new xinl.d
+rm -f libhurd-slab.a
+ar r libhurd-slab.a slab.o
+ar: creating libhurd-slab.a
+ranlib libhurd-slab.a
+gcc -shared -Wl,-soname=libhurd-slab.so.0.3 -o libhurd-slab.so.0.3 \
+      -L. -L../libhurdbugaddr/ -Wl,-rpath-link=../libhurdbugaddr/ -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2   \
+      '-Wl,-(' slab_pic.o \
+	        -lpthread \
+      '-Wl,-)' 
+mv -f fname.d.new fname.d
+rm -f libhurd-slab_pic.a
+ar r libhurd-slab_pic.a slab_pic.o
+ar: creating libhurd-slab_pic.a
+ranlib libhurd-slab_pic.a
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o addr.o ../../libftpconn/addr.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o cmd.o ../../libftpconn/cmd.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o create.o ../../libftpconn/create.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o cwd.o ../../libftpconn/cwd.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o errs.o ../../libftpconn/errs.c
+ln -f -s libhurd-slab.so.0.3 libhurd-slab.so
+rm -f libhurd-slab_p.a
+ar r libhurd-slab_p.a slab_p.o
+ar: creating libhurd-slab_p.a
+ranlib libhurd-slab_p.a
+ln -sf ../libhurd-slab/libhurd-slab.so.0.3 ../lib/libhurd-slab.so.0.3
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libhurd-slab'
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o names.o ../../libftpconn/names.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o open.o ../../libftpconn/open.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o reply.o ../../libftpconn/reply.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o rmt.o ../../libftpconn/rmt.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o set-type.o ../../libftpconn/set-type.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o stats.o ../../libftpconn/stats.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o unix.o ../../libftpconn/unix.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o xfer.o ../../libftpconn/xfer.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o xinl.o ../../libftpconn/xinl.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c -o fname.o ../../libftpconn/fname.c
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/addr.c -DPIC -fPIC -o addr_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/cmd.c -DPIC -fPIC -o cmd_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/create.c -DPIC -fPIC -o create_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/cwd.c -DPIC -fPIC -o cwd_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/errs.c -DPIC -fPIC -o errs_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/names.c -DPIC -fPIC -o names_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/open.c -DPIC -fPIC -o open_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/reply.c -DPIC -fPIC -o reply_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/rmt.c -DPIC -fPIC -o rmt_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/set-type.c -DPIC -fPIC -o set-type_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/stats.c -DPIC -fPIC -o stats_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/unix.c -DPIC -fPIC -o unix_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/xfer.c -DPIC -fPIC -o xfer_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/xinl.c -DPIC -fPIC -o xinl_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c ../../libftpconn/fname.c -DPIC -fPIC -o fname_pic.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/addr.c -DPROF -pg -o addr_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/cmd.c -DPROF -pg -o cmd_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/create.c -DPROF -pg -o create_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/cwd.c -DPROF -pg -o cwd_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/errs.c -DPROF -pg -o errs_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/names.c -DPROF -pg -o names_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/open.c -DPROF -pg -o open_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/reply.c -DPROF -pg -o reply_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/rmt.c -DPROF -pg -o rmt_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/set-type.c -DPROF -pg -o set-type_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/stats.c -DPROF -pg -o stats_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/unix.c -DPROF -pg -o unix_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/xfer.c -DPROF -pg -o xfer_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/xinl.c -DPROF -pg -o xinl_p.o
+gcc -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2 -DHAVE_HURD_HURD_TYPES_H -DHAVE_STAT_ST_AUTHOR -I. -I../../libftpconn -I.. -I../.. -I../include -I../../include -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64  -DPACKAGE_NAME=\"GNU\ Hurd\" -DPACKAGE_TARNAME=\"hurd\" -DPACKAGE_VERSION=\"0.9\" -DPACKAGE_STRING=\"GNU\ Hurd\ 0.9\" -DPACKAGE_BUGREPORT=\"bug-hurd@gnu.org\" -DPACKAGE_URL=\"https://www.gnu.org/software/hurd/\" -DUTIME_NOW=-1 -DUTIME_OMIT=-2 -DHAVE_LIBCRYPT=1 -DHAVE_STDIO_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STRING_H=1 -DHAVE_INTTYPES_H=1 -DHAVE_STDINT_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_UNISTD_H=1 -DSTDC_HEADERS=1 -DHAVE_STRUCT_THREAD_SCHED_INFO_LAST_PROCESSOR=1 -DHAVE_STRUCT_MAPPED_TIME_VALUE_TIME_VALUE_SECONDS=1  -c  ../../libftpconn/fname.c -DPROF -pg -o fname_p.o
+rm -f libftpconn.a
+ar r libftpconn.a addr.o cmd.o create.o cwd.o errs.o names.o open.o reply.o rmt.o set-type.o stats.o unix.o xfer.o xinl.o fname.o
+ar: creating libftpconn.a
+ranlib libftpconn.a
+gcc -shared -Wl,-soname=libftpconn.so.0.3 -o libftpconn.so.0.3 \
+      -L. -L../libhurdbugaddr/ -Wl,-rpath-link=../libhurdbugaddr/ -std=gnu99  -Wall -Werror=old-style-definition -Werror=implicit-function-declaration -Werror=strict-prototypes -g -O3 -fno-strict-aliasing  -g -O2   \
+      '-Wl,-(' addr_pic.o cmd_pic.o create_pic.o cwd_pic.o errs_pic.o names_pic.o open_pic.o reply_pic.o rmt_pic.o set-type_pic.o stats_pic.o unix_pic.o xfer_pic.o xinl_pic.o fname_pic.o \
+	         \
+      '-Wl,-)' 
+rm -f libftpconn_pic.a
+ar r libftpconn_pic.a addr_pic.o cmd_pic.o create_pic.o cwd_pic.o errs_pic.o names_pic.o open_pic.o reply_pic.o rmt_pic.o set-type_pic.o stats_pic.o unix_pic.o xfer_pic.o xinl_pic.o fname_pic.o
+ln -sf ../libftpconn/libftpconn.so.0.3 ../lib/libftpconn.so.0.3
+ar: creating libftpconn_pic.a
+ln -f -s libftpconn.so.0.3 libftpconn.so
+ranlib libftpconn_pic.a
+rm -f libftpconn_p.a
+ar r libftpconn_p.a addr_p.o cmd_p.o create_p.o cwd_p.o errs_p.o names_p.o open_p.o reply_p.o rmt_p.o set-type_p.o stats_p.o unix_p.o xfer_p.o xinl_p.o fname_p.o
+ar: creating libftpconn_p.a
+ranlib libftpconn_p.a
+make[1]: Leaving directory '/home/claire/GNU-AI/hurd/build-x86_64/libftpconn'
+BUILD_RC=2

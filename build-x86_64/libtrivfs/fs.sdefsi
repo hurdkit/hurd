@@ -1,0 +1,981 @@
+# 0 "../../hurd/fs.defs"
+# 0 "<built-in>"
+# 0 "<command-line>"
+# 1 "./../../libtrivfs/mig-mutate.h" 1
+# 0 "<command-line>" 2
+# 1 "/usr/include/stdc-predef.h" 1 3 4
+# 0 "<command-line>" 2
+# 1 "../../hurd/fs.defs"
+# 23 "../../hurd/fs.defs"
+subsystem fs 20000;
+
+# 1 "../../hurd/hurd_types.defs" 1
+# 46 "../../hurd/hurd_types.defs"
+  import <hurd/ports.h>;
+# 58 "../../hurd/hurd_types.defs"
+# 1 "/usr/include/x86_64-linux-gnu/mach/std_types.defs" 1 3 4
+# 33 "/usr/include/x86_64-linux-gnu/mach/std_types.defs" 3 4
+
+# 33 "/usr/include/x86_64-linux-gnu/mach/std_types.defs" 3 4
+type int32_t = MACH_MSG_TYPE_INTEGER_32;
+type int64_t = MACH_MSG_TYPE_INTEGER_64;
+type boolean_t = MACH_MSG_TYPE_BOOLEAN;
+type unsigned = MACH_MSG_TYPE_INTEGER_32;
+type uint32_t = MACH_MSG_TYPE_INTEGER_32;
+type uint64_t = MACH_MSG_TYPE_INTEGER_64;
+
+
+# 1 "/usr/include/x86_64-linux-gnu/mach/x86_64/machine_types.defs" 1 3 4
+# 46 "/usr/include/x86_64-linux-gnu/mach/x86_64/machine_types.defs" 3 4
+type natural_t = uint32_t;
+# 55 "/usr/include/x86_64-linux-gnu/mach/x86_64/machine_types.defs" 3 4
+type integer_t = int32_t;
+# 66 "/usr/include/x86_64-linux-gnu/mach/x86_64/machine_types.defs" 3 4
+type rpc_long_natural_t = uint64_t;
+type rpc_long_integer_t = int64_t;
+# 79 "/usr/include/x86_64-linux-gnu/mach/x86_64/machine_types.defs" 3 4
+type long_natural_t = rpc_long_natural_t
+
+
+
+
+
+
+    ;
+
+
+
+
+
+type long_integer_t = rpc_long_integer_t
+
+
+
+
+
+
+    ;
+
+
+
+
+type rpc_phys_addr_t = uint64_t;
+type rpc_phys_addr_array_t = array[] of rpc_phys_addr_t;
+# 42 "/usr/include/x86_64-linux-gnu/mach/std_types.defs" 2 3 4
+
+type kern_return_t = int;
+
+type pointer_t = ^array[] of MACH_MSG_TYPE_BYTE
+ ctype: vm_offset_t;
+
+
+type mach_port_t = MACH_MSG_TYPE_COPY_SEND
+
+
+  intranpayload: mach_port_t 
+# 52 "/usr/include/x86_64-linux-gnu/mach/std_types.defs"
+                            ports_payload_get_name
+
+
+
+# 55 "/usr/include/x86_64-linux-gnu/mach/std_types.defs" 3 4
+;
+type mach_port_array_t = array[] of mach_port_t;
+
+type mach_port_name_t = MACH_MSG_TYPE_PORT_NAME;
+type mach_port_name_array_t = array[] of mach_port_name_t;
+
+type mach_port_right_t = natural_t;
+
+type mach_port_type_t = natural_t;
+type mach_port_type_array_t = array[] of mach_port_type_t;
+
+type mach_port_urefs_t = natural_t;
+type mach_port_delta_t = integer_t;
+type mach_port_seqno_t = natural_t;
+type mach_port_mscount_t = unsigned;
+type mach_port_msgcount_t = unsigned;
+type mach_port_rights_t = unsigned;
+type mach_msg_id_t = integer_t;
+type mach_msg_type_name_t = unsigned;
+type mach_msg_type_number_t = natural_t;
+
+type mach_port_move_receive_t = MACH_MSG_TYPE_MOVE_RECEIVE
+ ctype: mach_port_t;
+type mach_port_copy_send_t = MACH_MSG_TYPE_COPY_SEND
+ ctype: mach_port_t;
+type mach_port_make_send_t = MACH_MSG_TYPE_MAKE_SEND
+ ctype: mach_port_t;
+type mach_port_move_send_t = MACH_MSG_TYPE_MOVE_SEND
+ ctype: mach_port_t;
+type mach_port_make_send_once_t = MACH_MSG_TYPE_MAKE_SEND_ONCE
+ ctype: mach_port_t;
+type mach_port_move_send_once_t = MACH_MSG_TYPE_MOVE_SEND_ONCE
+ ctype: mach_port_t;
+
+type mach_port_receive_t = MACH_MSG_TYPE_PORT_RECEIVE
+ ctype: mach_port_t;
+type mach_port_send_t = MACH_MSG_TYPE_PORT_SEND
+ ctype: mach_port_t;
+type mach_port_send_once_t = MACH_MSG_TYPE_PORT_SEND_ONCE
+ ctype: mach_port_t;
+
+type mach_port_poly_t = polymorphic
+ ctype: mach_port_t;
+
+import <mach/std_types.h>;
+# 59 "../../hurd/hurd_types.defs" 2
+# 1 "/usr/include/x86_64-linux-gnu/mach/mach_types.defs" 1 3 4
+# 58 "/usr/include/x86_64-linux-gnu/mach/mach_types.defs" 3 4
+serverprefix 
+# 58 "/usr/include/x86_64-linux-gnu/mach/mach_types.defs"
+            S_
+# 58 "/usr/include/x86_64-linux-gnu/mach/mach_types.defs" 3 4
+                        ;
+
+
+type mach_port_status_t = struct {
+   mach_port_name_t mps_pset;
+   mach_port_seqno_t mps_seqno;
+   mach_port_mscount_t mps_mscount;
+   mach_port_msgcount_t mps_qlimit;
+   mach_port_msgcount_t mps_msgcount;
+   mach_port_rights_t mps_sorights;
+   boolean_t mps_srights;
+   boolean_t mps_pdrequest;
+   boolean_t mps_nsrequest;
+};
+
+type task_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+
+  ;
+# 93 "/usr/include/x86_64-linux-gnu/mach/mach_types.defs" 3 4
+type thread_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+
+  ;
+
+type thread_state_t = array[*:1024] of natural_t;
+
+type task_array_t = ^array[] of task_t;
+type thread_array_t = ^array[] of thread_t;
+
+type vm_task_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+  ;
+
+type ipc_space_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+  ;
+
+
+
+
+
+type rpc_uintptr_t = uintptr_t;
+type rpc_vm_size_t = uintptr_t;
+
+
+type rpc_vm_offset_t = rpc_vm_size_t;
+
+type vm_address_t = rpc_vm_size_t
+
+
+
+
+
+
+    ;
+type vm_offset_t = rpc_vm_offset_t
+
+
+
+
+
+
+    ;
+type vm_size_t = rpc_vm_size_t
+
+
+
+
+
+
+;
+type vm_prot_t = int;
+type vm_inherit_t = int;
+type vm_statistics_data_t = struct[13] of integer_t;
+type vm_machine_attribute_t = int;
+type vm_machine_attribute_val_t = int;
+type vm_sync_t = int;
+
+type thread_info_t = array[*:1024] of integer_t;
+
+type task_info_t = array[*:1024] of integer_t;
+
+type memory_object_t = mach_port_t
+  ctype: mach_port_t
+# 186 "/usr/include/x86_64-linux-gnu/mach/mach_types.defs" 3 4
+  ;
+
+type memory_object_control_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+  ;
+
+type memory_object_name_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+  ;
+
+type memory_object_copy_strategy_t = int;
+type memory_object_return_t = int;
+
+type host_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+  ;
+
+type host_priv_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+  ;
+
+type host_info_t = array[*:1024] of integer_t;
+
+type processor_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+  ;
+
+type processor_array_t = ^array[] of processor_t;
+type processor_info_t = array[*:1024] of integer_t;
+
+type processor_set_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+
+  ;
+
+type processor_set_array_t = ^array[] of processor_set_t;
+
+type processor_set_name_t = mach_port_t
+  ctype: mach_port_t
+
+
+
+
+
+  ;
+
+type processor_set_name_array_t = ^array[] of processor_set_name_t;
+
+type processor_set_info_t = array[*:1024] of integer_t;
+
+type kernel_version_t = (MACH_MSG_TYPE_STRING, 512*8);
+type new_kernel_version_t = c_string[512]
+  ctype: kernel_version_t;
+
+type rpc_time_value_t = struct {
+  rpc_long_integer_t seconds;
+  integer_t microseconds;
+};
+type time_value_t = rpc_time_value_t
+
+
+
+
+
+
+    ;
+
+type time_value64_t = struct {
+  int64_t seconds;
+  int64_t nanoseconds;
+};
+
+type emulation_vector_t = ^array[] of vm_offset_t;
+
+type rpc_signature_info_t = array[*:1024] of int;
+# 297 "/usr/include/x86_64-linux-gnu/mach/mach_types.defs" 3 4
+import <mach/mach_types.h>;
+# 60 "../../hurd/hurd_types.defs" 2
+# 1 "/usr/include/x86_64-linux-gnu/device/device_types.defs" 1 3 4
+# 46 "/usr/include/x86_64-linux-gnu/device/device_types.defs" 3 4
+type rpc_recnum_t = rpc_long_natural_t;
+type recnum_t = rpc_recnum_t
+
+
+
+
+
+
+ ;
+
+type dev_mode_t = uint32_t;
+type dev_flavor_t = uint32_t;
+type dev_name_t = (MACH_MSG_TYPE_STRING_C, 8*128);
+type new_dev_name_t = c_string[128]
+     ctype: dev_name_t;
+type dev_status_t = array[*:1024] of int;
+type io_buf_ptr_t = ^array[] of MACH_MSG_TYPE_INTEGER_8;
+type io_buf_ptr_inband_t= array[*:128] of char;
+type filter_t = short;
+type filter_array_t = array[*:128] of filter_t;
+
+type device_t = mach_port_t
+  ctype: mach_port_t
+# 87 "/usr/include/x86_64-linux-gnu/device/device_types.defs" 3 4
+  ;
+
+import <device/device_types.h>;
+import <device/net_status.h>;
+# 61 "../../hurd/hurd_types.defs" 2
+# 76 "../../hurd/hurd_types.defs"
+
+# 76 "../../hurd/hurd_types.defs"
+type file_t = mach_port_copy_send_t
+
+intran: trivfs_protid_t trivfs_begin_using_protid (file_t)
+intranpayload: trivfs_protid_t trivfs_begin_using_protid_payload
+# 89 "../../hurd/hurd_types.defs"
+destructor: trivfs_end_using_protid (trivfs_protid_t)
+
+;
+
+type fsys_t = mach_port_copy_send_t
+
+intran: trivfs_control_t trivfs_begin_using_control (fsys_t)
+intranpayload: trivfs_control_t trivfs_begin_using_control_payload
+# 106 "../../hurd/hurd_types.defs"
+destructor: trivfs_end_using_control (trivfs_control_t)
+
+;
+
+
+type io_t = mach_port_copy_send_t
+
+intran: trivfs_protid_t trivfs_begin_using_protid (io_t)
+intranpayload: trivfs_protid_t trivfs_begin_using_protid_payload
+# 124 "../../hurd/hurd_types.defs"
+destructor: trivfs_end_using_protid (trivfs_protid_t)
+
+;
+
+type process_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: process_t ports_payload_get_name
+# 143 "../../hurd/hurd_types.defs"
+;
+
+type auth_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: auth_t ports_payload_get_name
+# 160 "../../hurd/hurd_types.defs"
+;
+
+type socket_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: socket_t ports_payload_get_name
+# 177 "../../hurd/hurd_types.defs"
+;
+
+
+type pf_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: pf_t ports_payload_get_name
+# 195 "../../hurd/hurd_types.defs"
+;
+
+type addr_port_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: addr_port_t ports_payload_get_name
+# 212 "../../hurd/hurd_types.defs"
+;
+
+type term_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: term_t ports_payload_get_name
+# 229 "../../hurd/hurd_types.defs"
+;
+
+type startup_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: startup_t ports_payload_get_name
+# 246 "../../hurd/hurd_types.defs"
+;
+
+type fs_notify_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: fs_notify_t ports_payload_get_name
+# 263 "../../hurd/hurd_types.defs"
+;
+
+type exec_startup_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: exec_startup_t ports_payload_get_name
+# 280 "../../hurd/hurd_types.defs"
+;
+
+type interrupt_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: interrupt_t ports_payload_get_name
+# 297 "../../hurd/hurd_types.defs"
+;
+
+
+type pci_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: pci_t ports_payload_get_name
+# 315 "../../hurd/hurd_types.defs"
+;
+
+
+type shutdown_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: shutdown_t ports_payload_get_name
+# 333 "../../hurd/hurd_types.defs"
+;
+
+
+type acpi_t = mach_port_copy_send_t
+
+
+
+
+
+intranpayload: acpi_t ports_payload_get_name
+# 351 "../../hurd/hurd_types.defs"
+;
+
+type proccoll_t = mach_port_copy_send_t;
+
+type sreply_port_t = MACH_MSG_TYPE_MAKE_SEND_ONCE | polymorphic
+ ctype: mach_port_t
+
+intranpayload: mach_port_t ports_payload_get_name
+
+;
+# 388 "../../hurd/hurd_types.defs"
+serverprefix S_;
+# 397 "../../hurd/hurd_types.defs"
+type data_t = array[] of char;
+type string_t = c_string[1024];
+type uid_t = uint32_t;
+type gid_t = uint32_t;
+type mode_t = uint32_t;
+type retry_type = uint32_t;
+type pid_t = int32_t;
+type wait_status_t = int32_t;
+type loff_t = int64_t;
+type ino64_t = int64_t;
+type file_changed_type_t = uint32_t;
+type dir_changed_type_t = uint32_t;
+
+type portarray_t = array[] of mach_port_send_t;
+type intarray_t = array[] of int;
+type off_array_t = array[] of loff_t;
+
+type pidarray_t = array[] of pid_t;
+type procinfo_t = array[] of int;
+
+type idarray_t = array[] of uid_t;
+
+type flock_t = struct {
+   int l_type;
+   int l_whence;
+   loff_t l_start;
+   loff_t l_len;
+   pid_t l_pid;
+};
+
+type unsigned_int = uint32_t;
+
+type long = int64_t;
+type unsigned_long = uint64_t;
+
+
+type uword = unsigned_long;
+type uquad = unsigned_long;
+type squad = long;
+# 445 "../../hurd/hurd_types.defs"
+type blksize_t = long;
+type blkcnt64_t = squad;
+type dev_t = uword;
+type fsblkcnt64_t = uquad;
+type fsfilcnt64_t = uquad;
+type fsid_t = uquad;
+type nlink_t = uword;
+
+type time_t = long;
+
+type timespec_t = struct {
+  time_t tv_sec;
+  long tv_nsec;
+};
+type timeval = timespec_t;
+
+
+type io_statbuf_spare_int = struct[8] of int;
+
+type io_statbuf_t = struct {
+   int st_fstype;
+   fsid_t st_fsid;
+   ino64_t st_ino;
+   unsigned_int st_gen;
+   dev_t st_rdev;
+   mode_t st_mode;
+   nlink_t st_nlink;
+   uid_t st_uid;
+   gid_t st_gid;
+   loff_t st_size;
+   timespec_t st_atim;
+   timespec_t st_mtim;
+   timespec_t st_ctim;
+   blksize_t st_blksize;
+   blkcnt64_t st_blocks;
+   uid_t st_author;
+   unsigned_int st_flags;
+   io_statbuf_spare_int st_spare;
+};
+
+
+type fsys_statfsbuf_t = struct {
+   unsigned_int f_type;
+   unsigned_long f_bsize;
+   fsblkcnt64_t f_blocks;
+   fsblkcnt64_t f_bfree;
+   fsblkcnt64_t f_bavail;
+   fsblkcnt64_t f_files;
+   fsblkcnt64_t f_ffree;
+   fsid_t f_fsid;
+   unsigned_long f_namelen;
+   fsfilcnt64_t f_favail;
+   unsigned_long f_frsize;
+   unsigned_long f_flag;
+   unsigned_int f_spare1;
+   unsigned_int f_spare2;
+   unsigned_int f_spare3;
+};
+
+
+type rusage_t = struct {
+   timeval ru_utime;
+   timeval ru_stime;
+   long ru_maxrss;
+   long ru_ixrss;
+   long ru_idrss;
+   long ru_isrss;
+   long ru_minflt;
+   long ru_majflt;
+   long ru_nswap;
+   long ru_inblock;
+   long ru_oublock;
+   long ru_msgsnd;
+   long ru_msgrcv;
+   long ru_nsignals;
+   long ru_nvcsw;
+   long ru_nivcsw;
+};
+
+
+# 1 "/usr/include/x86_64-linux-gnu/bits/utsname.h" 1 3 4
+# 526 "../../hurd/hurd_types.defs" 2
+type utsname_t = struct[5 * 
+# 526 "../../hurd/hurd_types.defs" 3 4
+                           65
+# 526 "../../hurd/hurd_types.defs"
+                                          ] of char;
+
+import <sys/types.h>;
+import <sys/stat.h>;
+import <sys/statfs.h>;
+import <sys/resource.h>;
+import <sys/utsname.h>;
+import <hurd/hurd_types.h>;
+import <fcntl.h>;
+# 26 "../../hurd/fs.defs" 2
+
+
+import "libtrivfs/mig-decls.h";
+
+
+
+
+
+
+
+
+
+
+
+routine file_exec (
+ exec_file: file_t;
+ sreplyport reply: sreply_port_t;
+ exec_task: task_t;
+ flags: int;
+ argv: data_t ;
+ envp: data_t ;
+ fdarray: portarray_t ;
+ portarray: portarray_t ;
+ intarray: intarray_t ;
+ deallocnames: mach_port_name_array_t ;
+ destroynames: mach_port_name_array_t );
+
+
+routine file_chown (
+ chown_file: file_t;
+ sreplyport reply: sreply_port_t;
+ new_owner: uid_t;
+ new_group: gid_t);
+# 80 "../../hurd/fs.defs"
+routine file_chauthor (
+ chauth_file: file_t;
+ sreplyport reply: sreply_port_t;
+ new_author: uid_t);
+
+
+routine file_chmod (
+ chmod_file: file_t;
+ sreplyport reply: sreply_port_t;
+ new_mode: mode_t);
+
+
+routine file_chflags (
+ chflags_file: file_t;
+ sreplyport reply: sreply_port_t;
+ new_flags: int);
+
+
+
+
+routine file_utimes (
+ utimes_file: file_t;
+ sreplyport reply: sreply_port_t;
+ new_atime: time_value_t;
+ new_mtime: time_value_t);
+
+
+
+
+routine file_set_size (
+ trunc_file: file_t;
+ sreplyport reply: sreply_port_t;
+ new_size: loff_t);
+
+
+routine file_lock (
+ lock_file: file_t;
+ sreplyport reply: sreply_port_t;
+ flags: int);
+
+
+
+
+routine file_lock_stat (
+ lock_file: file_t;
+ sreplyport reply: sreply_port_t;
+ out mystatus: int;
+ out otherstatus: int);
+# 136 "../../hurd/fs.defs"
+routine file_check_access (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out allowed: int);
+
+
+
+routine file_notice_changes (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ port: mach_port_send_t);
+
+
+routine file_getcontrol (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out control: mach_port_send_t);
+
+
+routine file_statfs (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out info: fsys_statfsbuf_t);
+
+
+
+
+routine file_sync (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ wait: int;
+ omit_metadata: int);
+
+
+routine file_syncfs (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ wait: int;
+ do_children: int);
+
+
+
+routine file_get_storage_info (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out ports: portarray_t, dealloc;
+ out ints: intarray_t, dealloc;
+ out offsets: off_array_t, dealloc;
+ out data: data_t, dealloc);
+
+
+
+routine file_getlinknode (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out linknode: mach_port_send_t);
+
+
+
+
+routine file_getfh (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out filehandle: data_t, dealloc);
+# 214 "../../hurd/fs.defs"
+routine dir_lookup (
+ start_dir: file_t;
+ sreplyport reply: sreply_port_t;
+ file_name: string_t;
+ flags: int;
+ mode: mode_t;
+ out do_retry: retry_type;
+ out retry_name: string_t;
+ out result: mach_port_send_t);
+# 234 "../../hurd/fs.defs"
+routine dir_readdir (
+ dir: file_t;
+ sreplyport reply: sreply_port_t;
+ out data: data_t, dealloc[];
+ entry: int;
+ nentries: int;
+ bufsiz: vm_size_t;
+ out amount: int);
+
+
+routine dir_mkdir (
+ directory: file_t;
+ sreplyport reply: sreply_port_t;
+ name: string_t;
+ mode: mode_t);
+
+
+routine dir_rmdir (
+ directory: file_t;
+ sreplyport reply: sreply_port_t;
+ name: string_t);
+
+
+routine dir_unlink (
+ directory: file_t;
+ sreplyport reply: sreply_port_t;
+ name: string_t);
+# 269 "../../hurd/fs.defs"
+routine dir_link (
+ dir: file_t;
+ sreplyport reply: sreply_port_t;
+ file: file_t;
+ name: string_t;
+ excl: int);
+
+
+
+
+routine dir_rename (
+ olddirectory: file_t;
+ sreplyport reply: sreply_port_t;
+ oldname: string_t;
+ newdirectory: file_t;
+ newname: string_t;
+        excl: int);
+
+
+
+
+
+
+routine dir_mkfile (
+ directory: file_t;
+ sreplyport reply: sreply_port_t;
+ flags: int;
+ mode: mode_t;
+ out newnode: mach_port_send_t);
+
+
+
+routine dir_notice_changes (
+ directory: file_t;
+ sreplyport reply: sreply_port_t;
+ port: mach_port_send_t);
+# 322 "../../hurd/fs.defs"
+routine file_set_translator (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ passive_flags: int;
+ active_flags: int;
+ oldtrans_flags: int;
+ passive: data_t ;
+ active: mach_port_send_t);
+
+
+routine file_get_translator (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out translator: data_t, dealloc);
+
+
+
+routine file_get_translator_cntl (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out translator_cntl: mach_port_send_t);
+
+
+
+routine file_get_fs_options (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ out options: data_t, dealloc);
+
+
+
+routine file_reparent (
+ file: file_t;
+ sreplyport reply: sreply_port_t;
+ parent: mach_port_t;
+ out new_file: mach_port_send_t);
+
+skip;
+skip;
+
+
+
+
+
+
+routine file_exec_paths (
+ exec_file: file_t;
+ sreplyport reply: sreply_port_t;
+ exec_task: task_t;
+ flags: int;
+ path: string_t;
+ abspath: string_t;
+ argv: data_t ;
+ envp: data_t ;
+ fdarray: portarray_t ;
+ portarray: portarray_t ;
+ intarray: intarray_t ;
+ deallocnames: mach_port_name_array_t ;
+ destroynames: mach_port_name_array_t );
+
+
+
+
+
+routine file_utimens (
+ utimes_file: file_t;
+ sreplyport reply: sreply_port_t;
+ new_atime: timespec_t;
+ new_mtime: timespec_t);
+
+
+
+
+
+routine file_record_lock (
+       file: file_t;
+       sreplyport reply: sreply_port_t;
+       cmd: int;
+       inout flock64: flock_t;
+       rendezvous: mach_port_send_t);
