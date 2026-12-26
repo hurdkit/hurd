@@ -135,7 +135,7 @@ page_read_file_direct (struct file_direct *fdp,
   assert_backtrace (offset + (size >> fdp->bshift) <= fdp->fd_size);
 
   /* Find the run containing the beginning of the page.  */
-  for (r = fdp->runs; offset > r->length; ++r)
+  for (r = fdp->runs; offset >= r->length; ++r)
     offset -= r->length;
 
   if (offset + (size >> fdp->bshift) <= r->length)
@@ -158,7 +158,7 @@ page_read_file_direct (struct file_direct *fdp,
 
       readloc += nread;
       offset += nread >> fdp->bshift;
-      if (offset > r->length)
+      if (offset >= r->length)
 	offset -= r++->length;
 
       /* We always get another out-of-line page, so we have to copy
@@ -203,7 +203,7 @@ page_write_file_direct(struct file_direct *fdp,
   assert_backtrace (offset + (size >> fdp->bshift) <= fdp->fd_size);
 
   /* Find the run containing the beginning of the page.  */
-  for (r = fdp->runs; offset > r->length; ++r)
+  for (r = fdp->runs; offset >= r->length; ++r)
     offset -= r->length;
 
   if (offset + (size >> fdp->bshift) <= r->length)
@@ -230,7 +230,7 @@ page_write_file_direct(struct file_direct *fdp,
 
       addr += wrote;
       offset += wrote >> fdp->bshift;
-      if (offset > r->length)
+      if (offset >= r->length)
 	offset -= r++->length;
 
       segsize = (r->length - offset) << fdp->bshift;
