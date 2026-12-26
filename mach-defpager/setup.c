@@ -74,7 +74,7 @@ S_default_pager_paging_storage_new (mach_port_t pager,
     /* We can't write disk blocks larger than pages.  */
     return EINVAL;
 
-  fdp = malloc (offsetof (struct file_direct, runs[nrun]));
+  fdp = malloc (offsetof (struct file_direct, runs[nrun / 2]));
   if (fdp == 0)
     return ENOMEM;
 
@@ -83,10 +83,10 @@ S_default_pager_paging_storage_new (mach_port_t pager,
   fdp->fd_bsize = sizes[DEV_GET_RECORDS_RECORD_SIZE];
   fdp->nruns = nrun / 2;
   fdp->fd_size = 0;
-  for (i = 0; i < nrun; i += 2)
+  for (i = 0; i < nrun / 2; ++i)
     {
-      fdp->runs[i].start = runs[i];
-      fdp->runs[i].length = runs[i + 1];
+      fdp->runs[i].start = runs[2 * i];
+      fdp->runs[i].length = runs[2 * i + 1];
       if (fdp->runs[i].start + fdp->runs[i].length > devsize)
 	{
 	  free (fdp);
