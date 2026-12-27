@@ -1573,6 +1573,11 @@ void tcp_close(struct sock *sk, long timeout)
 		/* Unread data was tossed, zap the connection. */
 		tcp_set_state(sk, TCP_CLOSE);
 		tcp_send_active_reset(sk);
+	} else if (sk->linger && sk->lingertime == 0 &&
+		   sk->state != TCP_CLOSE) {
+		/* Zero linger timeout: abortive close, send RST. */
+		tcp_set_state(sk, TCP_CLOSE);
+		tcp_send_active_reset(sk);
 	} else if (tcp_close_state(sk,1)) {
 		/* We FIN if the application ate all the data before
 		 * zapping the connection.
