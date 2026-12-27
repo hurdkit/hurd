@@ -22,8 +22,8 @@
 dir := libfshelp-tests
 makemode := utilities
 
-targets = race locks fork test-flock test-lockf test-fcntl
-SRCS = race.c locks.c fork.c test-flock.c test-lockf.c test-fcntl.c
+targets = race locks fork test-flock test-lockf test-fcntl test-rlock
+SRCS = race.c locks.c fork.c test-flock.c test-lockf.c test-fcntl.c test-rlock.c
 
 MIGSTUBS = fsUser.o ioUser.o
 OBJS = $(SRCS:.c=.o) $(MIGSTUBS)
@@ -36,6 +36,7 @@ locks: locks.o
 test-flock: test-flock.o
 test-lockf: test-lockf.o
 test-fcntl: test-fcntl.o ../libfshelp/libfshelp.a
+test-rlock: test-rlock.o ../libfshelp/libfshelp.a
 
 race locks: ../libfshelp/libfshelp.a ../libports/libports.a ../libihash/libihash.a ../libshouldbeinlibc/libshouldbeinlibc.a
 
