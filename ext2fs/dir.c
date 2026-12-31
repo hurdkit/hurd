@@ -1389,7 +1389,9 @@ diskfs_get_directs (struct node *dp,
 
 	  userp->d_fileno = le32toh (entryp->inode);
 	  userp->d_reclen = rec_len;
+#ifdef __GNU__
 	  userp->d_namlen = name_len;
+	  #endif /* struct dirent has d_namlen on the Hurd only.  */
 
 #if 0
 	  /* We don't bother to check the EXT2_FEATURE_INCOMPAT_FILETYPE

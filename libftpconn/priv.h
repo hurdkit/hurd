@@ -22,6 +22,15 @@
 #define __FTPCONN_PRIV_H__
 
 #include <features.h>
+#include <errno.h>
+
+/* EGRATUITOUS is a Hurd-specific error code (105 in the Hurd error
+   space), provided by glibc's sysdeps/mach/hurd headers.  Libc headers
+   for other systems (e.g. Linux, used when cross-porting) do not define
+   it, so provide a fallback.  */
+#ifndef EGRATUITOUS
+#define EGRATUITOUS 105
+#endif
 
 #ifdef FTP_CONN_DEFINE_EI
 #define FTP_CONN_EI

@@ -88,7 +88,9 @@ diskfs_get_directs (struct node *dp, int entry, int n,
     {
       entp->d_fileno = dp->dn_stat.st_ino;
       entp->d_type = DT_DIR;
+#ifdef __GNU__
       entp->d_namlen = 1;
+      #endif /* struct dirent has d_namlen on the Hurd only.  */
       entp->d_name[0] = '.';
       entp->d_name[1] = '\0';
       entp->d_reclen = (&entp->d_name[2] - (char *) entp + 7) & ~7;
@@ -107,7 +109,9 @@ diskfs_get_directs (struct node *dp, int entry, int n,
       else
 	entp->d_fileno = (ino_t) (uintptr_t) dp->dn->u.dir.dotdot;
       entp->d_type = DT_DIR;
+#ifdef __GNU__
       entp->d_namlen = 2;
+      #endif /* struct dirent has d_namlen on the Hurd only.  */
       entp->d_name[0] = '.';
       entp->d_name[1] = '.';
       entp->d_name[2] = '\0';
@@ -135,7 +139,9 @@ diskfs_get_directs (struct node *dp, int entry, int n,
 	break;
       entp->d_fileno = (ino_t) (uintptr_t) d->dn;
       entp->d_type = DT_UNKNOWN;
+#ifdef __GNU__
       entp->d_namlen = d->namelen;
+      #endif /* struct dirent has d_namlen on the Hurd only.  */
       memcpy (entp->d_name, d->name, d->namelen + 1);
       entp->d_reclen = rlen;
       entp = (void *) entp + rlen;
