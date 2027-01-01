@@ -63,7 +63,10 @@ diskfs_init_main (struct argp *startup_argp,
   if (err)
     error (4, err, "diskfs_init_diskfs");
 
-  err = store_parsed_open (*store_parsed, diskfs_readonly ? STORE_READONLY : 0,
+  /* A file system on a regular file must do its I/O through that file:
+     raw blocks behind it would bypass the backer's page cache.  */
+  err = store_parsed_open (*store_parsed,
+			   (diskfs_readonly ? STORE_READONLY : 0) | STORE_NO_RAW,
 			   &store);
   if (err)
     error (3, err, "%s", diskfs_disk_name);

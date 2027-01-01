@@ -18,9 +18,25 @@
    along with this program; if not, write to the Free Software
    Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111, USA. */
 
+#include <sys/stat.h>
 #include <hurd/fs.h>
+#include <hurd/io.h>
 
 #include "store.h"
+
+/* Whether STORE refers to a raw Mach device, directly or through a child. */
+static int
+store_uses_device (const struct store *store)
+{
+  size_t i;
+
+  if (store->class->id == STORAGE_DEVICE)
+    return 1;
+  for (i = 0; i < store->num_children; i++)
+    if (store_uses_device (store->children[i]))
+      return 1;
+  return 0;
+}
 
 /* Return a new store in STORE, which refers to the storage underlying SOURCE.
    CLASSES is used to select classes specified by the provider; if it is 0,
@@ -56,6 +72,22 @@ store_create (file_t source, int flags,
   err = store_decode (&enc, classes, store);
   if (! err)
     {
+      /* A regular file on a file system with a page cache must be read and
+	 written through that file system.  Raw device blocks would bypass
+	 its cache and let the file system's own writeback overwrite what
+	 was written through the raw store.  */
+      if ((flags & STORE_NO_RAW) && store_uses_device (*store))
+	{
+	  struct stat stat;
+	  if (! io_stat (source, &stat) && S_ISREG (stat.st_mode))
+	    {
+	      store_free (*store);
+	      *store = NULL;
+	      store_enc_dealloc (&enc);
+	      return store_file_create (source, flags, store);
+	    }
+	}
+
       if (flags & STORE_INACTIVE)
 	flags &= ~STORE_INACTIVE; /* Don't actually make store inactive.  */
       else if ((*store)->flags & STORE_INACTIVE)

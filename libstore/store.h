@@ -113,7 +113,10 @@ struct store
 #define STORE_NO_FILEIO		0x0200	/* If store_create can't fetch store
 					   information, don't create a store
 					   using file io instead.  */
-#define STORE_GENERIC_FLAGS	(STORE_READONLY | STORE_NO_FILEIO)
+#define STORE_NO_RAW		0x0400	/* For a regular file, don't use the
+					   raw device blocks behind it; go
+					   through the file instead.  */
+#define STORE_GENERIC_FLAGS	(STORE_READONLY | STORE_NO_FILEIO | STORE_NO_RAW)
 
 /* Flags implemented by each backend.  */
 #define STORE_HARD_READONLY	0x1000 /* Can't be made writable.  */
