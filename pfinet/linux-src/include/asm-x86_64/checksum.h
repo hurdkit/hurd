@@ -83,7 +83,14 @@ static __inline__
 unsigned int csum_partial_copy_from_user ( const void *src, void *dst,
 					   int len, unsigned int sum, int *err_ptr)
 {
-	return csum_partial_copy_generic ( src, dst, len, sum, err_ptr, NULL);
+	/* The source may be the memory of a client, which can be impossible
+	   to read.  */
+	if (copy_from_user (dst, src, len))
+	{
+		*err_ptr = -EFAULT;
+		return sum;
+	}
+	return csum_partial (dst, len, sum);
 }
 
 extern unsigned int csum_partial_copy_nocheck(const void *src, void *dst,

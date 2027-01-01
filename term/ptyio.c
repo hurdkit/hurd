@@ -23,6 +23,8 @@
 #include <hurd/ports.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <errno.h>
+#include <hurd/sigpreempt.h>
 #include "term.h"
 #include "tioctl_S.h"
 
@@ -420,6 +422,7 @@ pty_io_write (struct trivfs_protid *cred,
 {
   int i, flush;
   int cancel = 0;
+  error_t err = 0;
 
   pthread_mutex_lock (&global_lock);
 
@@ -429,6 +432,7 @@ pty_io_write (struct trivfs_protid *cred,
       return EBADF;
     }
 
+  i = 0;
   if (remote_input_mode)
     {
       /* Wait for the queue to be empty */
@@ -447,31 +451,75 @@ pty_io_write (struct trivfs_protid *cred,
 	  return EINTR;
 	}
 
-      for (i = 0; i < datalen; i++)
-	enqueue (&inputq, data[i]);
+      for (i = 0; i < datalen; )
+	{
+	  char piece[512];
+	  size_t n = datalen - i;
+	  size_t k;
 
-      /* Extra garbage charater */
-      enqueue (&inputq, 0);
+	  if (n > sizeof piece)
+	    n = sizeof piece;
+
+	  /* The client's memory may be impossible to read.  Then the write
+	     ends with what was taken before this piece.  */
+	  if (hurd_safe_copyin (piece, data + i, n))
+	    {
+	      err = EFAULT;
+	      break;
+	    }
+
+	  for (k = 0; k < n; k++, i++)
+	    enqueue (&inputq, piece[k]);
+	}
+
+      /* Extra garbage charater, unless nothing was taken: it alone would
+	 be an end of file.  */
+      if (!err || i > 0)
+	enqueue (&inputq, 0);
     }
   else if (termstate.c_cflag & CREAD)
-    for (i = 0; i < datalen; i++)
+    for (i = 0; i < datalen; )
       {
-	flush = input_character (data[i]);
+	char piece[512];
+	size_t n = datalen - i;
+	size_t k;
 
-	if (flush)
+	if (n > sizeof piece)
+	  n = sizeof piece;
+
+	/* The client's memory may be impossible to read.  Then the write
+	   ends with what was taken before this piece.  */
+	if (hurd_safe_copyin (piece, data + i, n))
 	  {
-	    if (packet_mode)
-	      {
-		control_byte |= TIOCPKT_FLUSHREAD;
-		wake_reader ();
-	      }
+	    err = EFAULT;
 	    break;
 	  }
+
+	flush = 0;
+	for (k = 0; k < n; k++, i++)
+	  {
+	    flush = input_character (piece[k]);
+
+	    if (flush)
+	      {
+		if (packet_mode)
+		  {
+		    control_byte |= TIOCPKT_FLUSHREAD;
+		    wake_reader ();
+		  }
+		break;
+	      }
+	  }
+
+	if (flush)
+	  break;
       }
 
   pthread_mutex_unlock (&global_lock);
 
-  *amount = datalen;
+  if (err && i == 0)
+    return err;
+  *amount = err ? i : datalen;
   return 0;
 }
 

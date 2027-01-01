@@ -273,6 +273,10 @@ pq_tail (struct pq *pq, unsigned type, void *source)
    holds.  True is returned if a packet was found, false otherwise.  */
 int pq_dequeue (struct pq *pq);
 
+/* Remove the last packet of PQ without releasing the source address or the
+   ports it may hold: a request which fails keeps both.  */
+void pq_drop_tail (struct pq *pq);
+
 extern struct packet * pq_head (struct pq *pq, unsigned type, void *source);
 
 extern struct packet * pq_next (struct pq *pq, unsigned type, void *source);

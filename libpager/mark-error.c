@@ -127,20 +127,14 @@ pager_peek_error (struct pager *p, vm_address_t addr)
 error_t
 pager_get_error (struct pager *p, vm_address_t addr)
 {
-  error_t err;
-  
+  error_t err = 0;
+  vm_size_t page = addr / vm_page_size;
+
   pthread_mutex_lock (&p->interlock);
 
-  addr /= vm_page_size;
-
-  /* If there really is no error for ADDR, we should be able to exted the
-     pagemap table; otherwise, if some previous operation failed because it
-     couldn't extend the table, this attempt will *probably* (heh) fail for
-     the same reason.  */
-  err = _pager_pagemap_resize (p, addr);
-
-  if (! err)
-    err = _pager_page_errors[PM_ERROR(p->pagemap[addr])];
+  /* A page beyond the map has no error recorded.  */
+  if (page < p->pagemapsize)
+    err = _pager_page_errors[PM_ERROR(p->pagemap[page])];
 
   pthread_mutex_unlock (&p->interlock);
 

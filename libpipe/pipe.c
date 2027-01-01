@@ -441,6 +441,7 @@ pipe_send (struct pipe *pipe, int noblock, void *source,
   int stream = pipe->class->sock_type == SOCK_STREAM;
   error_t err;
   size_t done;
+  struct packet *control_packet = NULL;
 
   if (stream && data_len == 0)
     /* Nothing to do.  Control data alone would look like the end of the
@@ -474,8 +475,7 @@ pipe_send (struct pipe *pipe, int noblock, void *source,
 	 it's recorded in the following data packet anyway, and this prevents
 	 it from being dealloc'd twice; this depends on the fact that we
 	 always write a data packet.  */
-      struct packet *control_packet =
-	pq_queue (pipe->queue, PACKET_TYPE_CONTROL, NULL);
+      control_packet = pq_queue (pipe->queue, PACKET_TYPE_CONTROL, NULL);
 
       if (control_packet == NULL)
 	err = ENOBUFS;
@@ -486,36 +486,16 @@ pipe_send (struct pipe *pipe, int noblock, void *source,
 	    err = packet_set_ports (control_packet, ports, num_ports);
 	  if (err)
 	    {
-	      /* Roll back the just-queued control packet (it is the tail,
-		 and nothing else has been enqueued since): without this a
-		 failed control send leaves a stale control packet that
-		 later data-only readers dequeue one by one and that pins
-		 its ports/buffer until drained.  pq accounting is undone
-		 by packet_write's hook only for bytes actually written;
-		 removing the packet via pq_dequeue charges off whatever
-		 readable bytes remain, so dequeue the tail directly --
-		 it must still be the head-to-tail tail packet. */
+	      /* Nothing is sent, so the control packet must go again: a
+		 reader which does not want control data dequeues packets
+		 one by one and would find it, and its buffer would be
+		 pinned until it is drained.  It is the tail (nothing else
+		 has been queued since), and what ports it may hold stay
+		 with the request, which releases them. */
 	      assert_backtrace (pipe->queue->tail == control_packet);
 	      if (pipe->queue->tail == control_packet)
-		{
-		  /* Unlink the tail without going through pq_dequeue (which
-		     removes the head): preserve dequeue's port/source
-		     cleanup by hand. */
-		  struct pq *pq = pipe->queue;
-		  if (control_packet->num_ports)
-		    packet_dealloc_ports (control_packet);
-		  if (control_packet->source)
-		    pipe_dealloc_addr (control_packet->source);
-		  pq->tail = control_packet->prev;
-		  if (pq->tail)
-		    pq->tail->next = NULL;
-		  else
-		    pq->head = NULL;
-		  control_packet->pq = NULL;
-		  control_packet->next = pq->free;
-		  pq->free = control_packet;
-		  pq->num_free++;
-		}
+		pq_drop_tail (pipe->queue);
+	      control_packet = NULL;
 	    }
 	}
 
@@ -578,6 +558,16 @@ pipe_send (struct pipe *pipe, int noblock, void *source,
 	 it and allow others access.  */
       *amount = done;
       return 0;
+    }
+
+  /* Nothing of the data went, so the control packet must go too: a reader
+     must not see a descriptor or other control data of a request which
+     failed.  Its ports stay with the request.  */
+  if (control_packet)
+    {
+      assert_backtrace (pipe->queue->tail == control_packet);
+      if (pipe->queue->tail == control_packet)
+	pq_drop_tail (pipe->queue);
     }
 
   return err;

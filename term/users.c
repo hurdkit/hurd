@@ -33,6 +33,8 @@
 #include <error.h>
 #include "ourmsg_U.h"
 #include <signal.h>
+#include <hurd/sigpreempt.h>
+#include <errno.h>
 
 
 #undef ECHO
@@ -621,24 +623,48 @@ trivfs_S_io_write (struct trivfs_protid *cred,
     }
 
   cancel = 0;
-  for (i = 0; i < datalen; i++)
+  i = 0;
+  while (i < datalen)
     {
-      while (!qavail (outputq) && !cancel)
+      char piece[512];
+      int n = datalen - i;
+      int j;
+
+      if (n > sizeof piece)
+	n = sizeof piece;
+
+      /* The client's memory may be impossible to read.  Then the write
+	 ends with what was taken before this piece; EFAULT only when
+	 that is nothing, so that what was taken is started and sent.  */
+      if (hurd_safe_copyin (piece, data + i, n))
 	{
-	  err = (*bottom->start_output) ();
-	  if (err)
-	    cancel = 1;
-	  else
+	  if (i == 0)
+	    err = EFAULT;
+	  break;
+	}
+
+      for (j = 0; j < n; j++)
+	{
+	  while (!qavail (outputq) && !cancel)
 	    {
-	      if (!qavail (outputq))
-		cancel = pthread_hurd_cond_wait_np (outputq->wait,
-						    &global_lock);
+	      err = (*bottom->start_output) ();
+	      if (err)
+		cancel = 1;
+	      else
+		{
+		  if (!qavail (outputq))
+		    cancel = pthread_hurd_cond_wait_np (outputq->wait,
+							&global_lock);
+		}
 	    }
+	  if (cancel)
+	    break;
+
+	  write_character (piece[j]);
+	  i++;
 	}
       if (cancel)
 	break;
-
-      write_character (data[i]);
     }
 
   *amt = i;
@@ -652,7 +678,8 @@ trivfs_S_io_write (struct trivfs_protid *cred,
 
   pthread_mutex_unlock (&global_lock);
 
-  return ((cancel && datalen && !*amt) ? (err ?: EINTR) : 0);
+  return ((cancel && datalen && !*amt) ? (err ?: EINTR)
+	  : (datalen && !*amt) ? err : 0);
 }
 
 /* Called for user reads from the terminal.  */

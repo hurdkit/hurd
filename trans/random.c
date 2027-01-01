@@ -24,6 +24,7 @@
 #include <hurd/paths.h>
 #include <hurd/startup.h>
 #include <hurd/trivfs.h>
+#include <hurd/sigpreempt.h>
 #include <mach/gnumach.h>
 #include <mach/vm_cache_statistics.h>
 #include <mach/vm_param.h>
@@ -387,9 +388,31 @@ trivfs_S_io_write (struct trivfs_protid *cred,
   else if (! (cred->po->openmodes & O_WRITE))
     return EBADF;
 
-  pool_add_entropy (data, datalen);
-  *amount = datalen;
-  return 0;
+  {
+    size_t i = 0;
+
+    while (i < datalen)
+      {
+	char piece[512];
+	size_t n = datalen - i;
+
+	if (n > sizeof piece)
+	  n = sizeof piece;
+
+	/* The data may be the memory of a client, which can be impossible
+	   to read: a mapping past the end of its file, say.  */
+	if (hurd_safe_copyin (piece, data + i, n))
+	  break;
+
+	pool_add_entropy (piece, n);
+	i += n;
+      }
+
+    if (i == 0 && datalen > 0)
+      return EFAULT;
+    *amount = i;
+    return 0;
+  }
 }
 
 /* Tell how much data can be read from the object without blocking for

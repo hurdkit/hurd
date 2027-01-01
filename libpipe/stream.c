@@ -36,6 +36,10 @@ stream_write (struct pq *pq, void *source,
 	      const char *data, size_t data_len, size_t *amount)
 {
   struct packet *packet = pq_tail (pq, PACKET_TYPE_DATA, source);
+  error_t err;
+
+  if (!packet)
+    return ENOBUFS;
 
   if (packet_readable (packet) > 0
       && data_len > PACKET_SIZE_LARGE
@@ -48,8 +52,15 @@ stream_write (struct pq *pq, void *source,
 
   if (!packet)
     return ENOBUFS;
-  else
-    return packet_write (packet, data, data_len, amount);
+
+  err = packet_write (packet, data, data_len, amount);
+  if (err && packet_readable (packet) == 0)
+    /* The packet got none of the data: take it out again, or a reader
+       would take the empty packet for the end of the stream.  A packet
+       which already had data from an earlier write stays.  */
+    pq_drop_tail (pq);
+
+  return err;
 }
 
 static error_t 

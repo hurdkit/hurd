@@ -868,17 +868,18 @@ int tcp_do_sendmsg(struct sock *sk, struct msghdr *msg)
 					}
 
 					/*
-					 * FIXME: the *_user functions should
-					 *	  return how much data was
-					 *	  copied before the fault
-					 *	  occurred and then a partial
-					 *	  packet with this data should
-					 *	  be sent.  Unfortunately
-					 *	  csum_and_copy_from_user doesn't
-					 *	  return this information.
-					 *	  ATM it might send partly zeroed
-					 *	  data in this case.
+					 * The data may be impossible to read:
+					 * take the room back.
 					 */
+					if (err) {
+						__skb_trim(skb, skb->len - copy);
+						skb->csum = csum_partial(skb->data,
+									 skb->len, 0);
+						if (--tp->partial_writers > 0)
+							wake_up_interruptible(sk->sleep);
+						goto do_fault2;
+					}
+
 					tp->write_seq += copy;
 					TCP_SKB_CB(skb)->end_seq += copy;
 					from += copy;
@@ -1018,7 +1019,7 @@ do_interrupted:
 do_fault:
 	kfree_skb(skb);
 do_fault2:
-	err = -EFAULT;
+	err = copied ? copied : -EFAULT;
 out:
 	tcp_push_pending_frames(sk, tp);
 	release_sock(sk);

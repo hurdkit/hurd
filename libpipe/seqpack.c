@@ -33,10 +33,18 @@ seqpack_write (struct pq *pq, void *source,
 	       const char *data, size_t data_len, size_t *amount)
 {
   struct packet *packet = pq_queue (pq, PACKET_TYPE_DATA, source);
+  error_t err;
+
   if (!packet)
     return ENOBUFS;
-  else
-    return packet_write (packet, data, data_len, amount);
+
+  err = packet_write (packet, data, data_len, amount);
+  if (err)
+    /* Nothing may stay behind: an empty packet would be read as a record
+       of length zero, and the caller releases SOURCE after an error.  */
+    pq_drop_tail (pq);
+
+  return err;
 }
 
 static error_t 

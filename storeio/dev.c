@@ -23,6 +23,7 @@
 #include <string.h>
 #include <hurd/pager.h>
 #include <hurd/store.h>
+#include <hurd/sigpreempt.h>
 #include <sys/mman.h>
 
 #include "dev.h"
@@ -299,6 +300,13 @@ buffered_rw (struct dev *dev, off_t offs, size_t len, size_t *amount,
 	}
     }
 
+  /* What went before the fault is in the device (or the buffer) already:
+     answer with its count, as a write to a device does on Linux.  Only
+     this error: after a failed dev_buf_discard io_offs counts bytes which
+     did not reach the store.  */
+  if (err == EFAULT && io_offs > 0)
+    err = 0;
+
   if (! err)
     *amount = io_offs;
 
@@ -356,9 +364,12 @@ dev_write (struct dev *dev, off_t offs, const void *buf, size_t len,
 {
   error_t buf_write (size_t buf_offs, size_t io_offs, size_t len)
     {
-      memcpy (dev->buf + buf_offs, buf + io_offs, len);
+      /* The data may be the memory of a client, which can be impossible to
+	 read: a mapping past the end of its file, say.  Part of it may be
+	 in the buffer even if the copy stopped.  */
+      error_t err = hurd_safe_copyin (dev->buf + buf_offs, buf + io_offs, len);
       dev->buf_dirty = 1;
-      return 0;
+      return err ? EFAULT : 0;
     }
   error_t raw_write (off_t offs, size_t io_offs, size_t len, size_t *amount)
     {

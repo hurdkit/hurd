@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <fcntl.h>
 #include <hurd/fshelp.h>
+#include <hurd/sigpreempt.h>
 
 #include "pfinet.h"
 #include "socket_S.h"
@@ -299,13 +300,11 @@ S_socket_create_address (mach_port_t server,
 {
   error_t err;
   struct sock_addr *addrstruct;
-  const struct sockaddr *const sa = (void *) data;
 
   if (sockaddr_type != AF_INET && sockaddr_type != AF_INET6
       && sockaddr_type != AF_UNSPEC)
     return EAFNOSUPPORT;
-  if (sa->sa_family != sockaddr_type
-      || data_len < offsetof (struct sockaddr, sa_data))
+  if (data_len < offsetof (struct sockaddr, sa_data))
     return EINVAL;
 
   err = ports_create_port (addrport_class, pfinet_bucket,
@@ -314,7 +313,16 @@ S_socket_create_address (mach_port_t server,
   if (err)
     return err;
 
-  memcpy (&addrstruct->address, data, data_len);
+  /* The client's memory may be impossible to read.  */
+  if (hurd_safe_copyin (&addrstruct->address, data, data_len))
+    err = EFAULT;
+  else if (addrstruct->address.sa_family != sockaddr_type)
+    err = EINVAL;
+  if (err)
+    {
+      ports_port_deref (addrstruct);
+      return err;
+    }
 
   /* BSD does not require incoming sa_len to be set, so we don't either.  */
   addrstruct->address.sa_len = data_len;

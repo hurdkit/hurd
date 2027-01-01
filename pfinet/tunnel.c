@@ -21,6 +21,7 @@
 #include "pfinet.h"
 
 #include <hurd.h>
+#include <hurd/sigpreempt.h>
 #include <pthread.h>
 #include <fcntl.h>
 #include <device/device.h>
@@ -406,11 +407,19 @@ trivfs_S_io_write (struct trivfs_protid *cred,
   skb_reserve(skb, NET_IP_ALIGN);
   skb->dev = &tdev->dev;
 
-  memcpy (skb_put (skb, datalen), data, datalen);
+  /* The data is the client's memory, which may be impossible to read: a
+     fault of the server's thread there would end it.  */
+  if (hurd_safe_copyin (skb_put (skb, datalen), data, datalen))
+    {
+      kfree_skb (skb);
+      pthread_mutex_unlock (&tdev->lock);
+      pthread_mutex_unlock (&net_bh_lock);
+      return EFAULT;
+    }
 
   /* Drop it on the queue. */
   skb->mac.raw = skb->data;
-  skb->protocol = htons (datalen > 0 && (data[0] >> 4) == 6
+  skb->protocol = htons (datalen > 0 && (skb->data[0] >> 4) == 6
 			 ? ETH_P_IPV6 : ETH_P_IP);
   netif_rx (skb);
 

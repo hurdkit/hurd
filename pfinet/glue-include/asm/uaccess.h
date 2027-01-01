@@ -2,6 +2,7 @@
 #define _HACK_ASM_UACCESS_H_
 
 #include <linux/mm.h>
+#include <hurd/sigpreempt.h>
 
 
 #define MAKE_MM_SEG(s)	XXX
@@ -22,7 +23,12 @@ extern int __verify_write(const void *, unsigned long);
 #define access_ok(type,addr,size) 	(1)
 
 #define put_user(x,ptr) (*(ptr) = (x), 0)
-#define get_user(x,ptr) ((x) = *(ptr), 0)
+/* Read the value at PTR into a local of its type, then into X.  The memory
+   of a client may be impossible to read: the fault is caught.  */
+#define get_user(x,ptr)							\
+  ({ __typeof__ (*(ptr)) __gu_val;					\
+     hurd_safe_copyin (&__gu_val, (ptr), sizeof __gu_val)		\
+       ? -EFAULT : ((x) = __gu_val, 0); })
 #define __get_user(x,ptr) get_user((x), (ptr))
 
 /* This is used to constitute an arbitrarily-sized memory clobber in an asm. */
@@ -42,7 +48,9 @@ struct __large_struct { unsigned long buf[100]; };
 
 
 #define copy_to_user(to,from,n)		(memcpy ((to), (from), (n)), 0)
-#define copy_from_user(to,from,n)	(memcpy ((to), (from), (n)), 0)
+/* The memory of a client may be impossible to read: the fault is caught,
+   and the number of bytes not copied is given, as Linux does.  */
+#define copy_from_user(to,from,n)	(hurd_safe_copyin ((to), (from), (n)) ? (n) : 0)
 #define	clear_user(mem, len)		(memset ((mem), 0, (len)), 0)
 
 #define copy_to_user_ret(to,from,n,retval) ({ if (copy_to_user(to,from,n)) return retval; })

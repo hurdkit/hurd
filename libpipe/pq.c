@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <sys/mman.h>
 #include <assert-backtrace.h>
+#include <hurd/sigpreempt.h>
 
 #include "pq.h"
 
@@ -156,6 +157,42 @@ pq_drain (struct pq *pq)
 {
   while (pq_dequeue (pq))
     ;
+}
+
+/* Remove the last packet of PQ, as pq_dequeue does with the first, but
+   release nothing it refers to: the ports of a request whose send failed
+   stay with the request, and the source address stays the caller's.  The
+   packet has nothing which any reader could see.  */
+void
+pq_drop_tail (struct pq *pq)
+{
+  struct packet *packet = pq->tail;
+
+  if (! packet)
+    return;
+
+  if (packet->type == PACKET_TYPE_DATA)
+    /* It may have been written to before the failure. */
+    pq->data_readable -= packet->buf_end - packet->buf_start;
+
+  pq->tail = packet->prev;
+  if (pq->tail)
+    pq->tail->next = 0;
+  else
+    pq->head = 0;
+
+  packet->num_ports = 0;
+  packet->source = 0;
+  packet->buf_start = packet->buf_end = packet->buf;
+  packet->pq = NULL;
+  if (pq->num_free >= PQ_FREE_MAX)
+    free_packet (packet);
+  else
+    {
+      packet->next = pq->free;
+      pq->free = packet;
+      pq->num_free++;
+    }
 }
 
 /* Pushes a new packet of type TYPE and source SOURCE onto the tail of the
@@ -390,8 +427,14 @@ packet_write (struct packet *packet,
   if (err)
     return err;
 
-  /* Add the new data. */
-  memcpy (packet->buf_end, data, data_len);
+  /* Add the new data.  DATA is the memory of a client, which may be
+     impossible to read (a mapping past the end of its file, say).  A fault
+     of the server's thread on it is caught and reported as the client's
+     bad address. */
+  err = hurd_safe_copyin (packet->buf_end, data, data_len);
+  if (err)
+    return EFAULT;
+
   packet->buf_end += data_len;
   /* A queued packet's new bytes are readable; keep the queue totals in
      step (freelist packets have no queue and are not counted). */
