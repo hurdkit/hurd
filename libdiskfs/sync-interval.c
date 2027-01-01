@@ -124,6 +124,7 @@ periodic_sync (void *arg)
 		 will have held the lock while it did its work.  */
 	      if (_diskfs_diskdirty)
 		{
+		  _diskfs_write_behind_begin_sync ();
 		  error_t err = diskfs_sync_everything (0);
 
 		  if (!err)

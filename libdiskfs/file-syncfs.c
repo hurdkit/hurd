@@ -65,6 +65,7 @@ diskfs_S_file_syncfs (struct protid *cred,
 	 filesystem's own translators, and a child that cannot sync
 	 (EOPNOTSUPP from one without storage, say) must not leave our
 	 superblock counts stale on disk. */
+      _diskfs_write_behind_begin_sync ();
       error_t serr = diskfs_sync_everything (wait);
 
       if (serr && !err)

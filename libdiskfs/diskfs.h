@@ -126,6 +126,14 @@ struct node
 
   ino64_t cache_id;
 
+  /* Write-behind accounting (guarded by LOCK): start and end of what
+     was written since the last sync, the number of bytes, and the
+     generation of the sync they belong to.  */
+  loff_t wb_start;
+  loff_t wb_end;
+  uint64_t wb_bytes;
+  uint64_t wb_gen;
+
   /* The Intrusive List Pointers */
   struct node *cache_next;
   struct node *cache_prev;

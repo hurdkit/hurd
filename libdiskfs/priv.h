@@ -259,6 +259,24 @@ diskfs_dirempty_catch (struct node *dp, struct protid *cred)
   return empty > 0;
 }
 
+/* Write-behind throttling of io_write calls (write-behind.c).  */
+extern int diskfs_sync_interval;
+
+/* Size of one write piece and step of a write-back.  */
+#define DISKFS_WB_PIECE_SIZE ((loff_t) (16 * 1024 * 1024))
+#define DISKFS_WB_SYNC_STEP ((loff_t) (32 * 1024 * 1024))
+
+/* Begin a new sync generation and set the global unsynced sum to 0.  */
+void _diskfs_write_behind_begin_sync (void);
+
+/* Count [START, START + LEN) as written to NP, whose lock is held.  */
+void _diskfs_write_behind_count (struct node *np, loff_t start, loff_t len);
+
+/* While more than the limit was written since the last sync, write back
+   the oldest part of what was written to NP and wait for it.  NP's lock is
+   held.  If RELEASE, it is released during the waits.  */
+void _diskfs_write_behind (struct node *np, int release);
+
 /* Fold a diskfs_file_update_error failure into ERR, keeping
    the first error seen: a primary error (a failed lookup,
    rename step, or write) is never masked by a secondary

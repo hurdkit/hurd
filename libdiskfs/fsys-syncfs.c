@@ -74,6 +74,7 @@ diskfs_S_fsys_syncfs (struct diskfs_control *pi,
 	 even when a child translator failed, so a child returning
 	 EOPNOTSUPP does not leave our free counts stale on disk.
 	 clean=0 clears VALID_FS, the safe state on failure. */
+      _diskfs_write_behind_begin_sync ();
       error_t serr = diskfs_sync_everything (wait);
 
       if (serr && !err)

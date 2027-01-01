@@ -42,6 +42,11 @@ init_node (struct node *np, struct disknode *dn)
   iohelp_initialize_conch (&np->conch, &np->lock);
   fshelp_rlock_init (&np->userlock);
 
+  np->wb_start = 0;
+  np->wb_end = 0;
+  np->wb_bytes = 0;
+  np->wb_gen = 0;
+
   return np;
 }
 

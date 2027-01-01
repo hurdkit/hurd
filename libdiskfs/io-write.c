@@ -96,7 +96,42 @@ diskfs_S_io_write (struct protid *cred,
     }
 
   nwritten = datalen;
-  err = _diskfs_rdwr_internal (np, (char *) data, off, &nwritten, 1, 0);
+  if (txn == NULL)
+    {
+      /* The transaction is stopped and no journal handle is open: do
+	 every write in pieces of DISKFS_WB_PIECE_SIZE (a small write is
+	 one piece) and count each in the write-behind accounting, so
+	 writes of any block size are throttled alike.  */
+      size_t done = 0;
+
+      err = 0;
+      while (done < datalen)
+	{
+	  size_t chunk = datalen - done;
+	  mach_msg_type_number_t wrote;
+
+	  if (chunk > (size_t) DISKFS_WB_PIECE_SIZE)
+	    chunk = (size_t) DISKFS_WB_PIECE_SIZE;
+	  wrote = (mach_msg_type_number_t) chunk;
+	  err = _diskfs_rdwr_internal (np, (char *) data + done, off + done,
+				       &wrote, 1, 0);
+	  if (err)
+	    break;
+	  _diskfs_write_behind_count (np, off + done, wrote);
+	  done += wrote;
+	  if (wrote < chunk)
+	    break;
+	  /* Between the pieces of one write nobody may see the file.  */
+	  if (done < datalen)
+	    _diskfs_write_behind (np, 0);
+	}
+      /* What was written is told; the next write gets the error.  */
+      if (done > 0)
+	err = 0;
+      nwritten = done;
+    }
+  else
+    err = _diskfs_rdwr_internal (np, (char *) data, off, &nwritten, 1, 0);
   if (!err)
     *amt = nwritten;
 
@@ -108,6 +143,11 @@ diskfs_S_io_write (struct protid *cred,
 
   if (!err && np->filemod_reqs)
     diskfs_notice_filechange (np, FILE_CHANGED_WRITE, off, off + nwritten);
+
+  /* This may wait for the disk.  The write is complete, so let others use
+     the file meanwhile.  */
+  if (txn == NULL)
+    _diskfs_write_behind (np, 1);
  out:
   pthread_mutex_unlock (&np->lock);
   diskfs_journal_end_transaction (txn, !err, should_sync);
