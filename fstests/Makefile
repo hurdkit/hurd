@@ -33,6 +33,7 @@ include ../Makeconf
 $(SRCS:.c=): %: %.o
 
 freshimage: ../libstore/libstore.a ../libshouldbeinlibc/libshouldbeinlibc.a
+rawstore: ../libstore/libstore.a ../libshouldbeinlibc/libshouldbeinlibc.a
 cancelearly: ../libfshelp/libfshelp.a ../libports/libports.a ../libihash/libihash.a ../libshouldbeinlibc/libshouldbeinlibc.a
 machdevopen: ../libmachdev/libmachdev.a ../libtrivfs/libtrivfs.a ../libfshelp/libfshelp.a ../libiohelp/libiohelp.a ../libports/libports.a ../libihash/libihash.a ../libshouldbeinlibc/libshouldbeinlibc.a
 pagercontrol: ../libpager/libpager.a ../libports/libports.a ../libihash/libihash.a ../libshouldbeinlibc/libshouldbeinlibc.a
