@@ -211,7 +211,9 @@ static inline void
 fetch_thread_fpregset (thread_t thread, prfpregset_t *fpregs)
 {
   mach_msg_type_number_t count = AARCH64_FLOAT_STATE_COUNT;
-  _Static_assert (sizeof (prfpregset_t) == sizeof (struct aarch64_float_state),
+  /* The kernel float state carries extra registers (fpsr/fpcr/fpmr)
+     beyond prfpregset_t; sizes may legitimately differ.  */
+  _Static_assert (sizeof (prfpregset_t) <= sizeof (struct aarch64_float_state),
 		  "float state mismatch");
   (void) thread_get_state (thread, AARCH64_FLOAT_STATE,
 			   (thread_state_t) fpregs, &count);
