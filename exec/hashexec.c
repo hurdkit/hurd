@@ -376,18 +376,30 @@ check_hashbang (struct execdata *e,
 		  break;
 	      if (fd == dtablesize)
 		{
-		  /* Extend the descriptor table.  */
-		  new_dtable = alloca ((dtablesize + 1) * sizeof (file_t));
+		  /* Extend the descriptor table.  It is needed after this
+		     function has returned.  After a fault we can come here
+		     again.  The references of all entries are given back
+		     through DTABLE, so the new entry must not have one.  */
+		  file_t *table = realloc (new_dtable, (dtablesize + 1)
+						       * sizeof (file_t));
+		  if (table == NULL)
+		    {
+		      e->error = ENOMEM;
+		      goto end_setup_args;
+		    }
+		  new_dtable = table;
 		  memcpy (new_dtable, dtable, dtablesize * sizeof (file_t));
 		  new_dtablesize = dtablesize + 1;
 		  new_dtable[fd] = file;
 		}
 	      else
-		dtable[fd] = file;
-	      e->error = mach_port_mod_refs (mach_task_self (), file,
-					     MACH_PORT_RIGHT_SEND, +1);
-	      if (e->error)
-		goto end_setup_args;
+		{
+		  e->error = mach_port_mod_refs (mach_task_self (), file,
+						 MACH_PORT_RIGHT_SEND, +1);
+		  if (e->error)
+		    goto end_setup_args;
+		  dtable[fd] = file;
+		}
 
 	      char *fd_file_name = alloca (100);
 	      sprintf (fd_file_name, "/dev/fd/%d", fd);
@@ -471,8 +483,11 @@ end_setup_args:
     mach_port_deallocate (mach_task_self (), user_cwdir);
 
   if (e->error)
-    /* We cannot open the interpreter file to execute it.  Lose!  */
-    return;
+    {
+      /* We cannot open the interpreter file to execute it.  Lose!  */
+      free (new_dtable);
+      return;
+    }
 
 #ifdef HAVE_FILE_EXEC_PATHS
   /* Execute the interpreter program.  */
@@ -500,6 +515,7 @@ end_setup_args:
 			  destroynames, ndestroynames);
 
 
+  free (new_dtable);
   mach_port_deallocate (mach_task_self (), interp_file);
   munmap (new_argv, new_argvlen);
 
