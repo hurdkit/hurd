@@ -106,6 +106,12 @@ void _diskfs_control_clean (void *);
    links, then request soft references to be dropped.  */
 void _diskfs_lastref (struct node *np);
 
+/* DP is a locked directory and its entry `..' names CACHE_ID.  Return the
+   node corresponding to that in *NPP, locked, with a new reference.  DP is
+   locked again afterwards, but not all the time.  */
+error_t _diskfs_cached_lookup_parent (struct node *dp, ino64_t cache_id,
+				      struct node **npp);
+
 /* If the disk is not readonly and noatime is not set, then check relatime
    conditions: if either `np->dn_stat.st_mtim.tv_sec' or
    `np->dn_stat.st_ctim.tv_sec' is greater than `np->dn_stat.st_atim.tv_sec',

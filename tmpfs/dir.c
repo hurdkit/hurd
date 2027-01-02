@@ -25,6 +25,10 @@
 #include "tmpfs.h"
 #include <stdlib.h>
 
+/* The CACHE_ID of a node is the address of its data here.  When the node is
+   gone, another one can get this address.  */
+int diskfs_cache_dotdot = 0;
+
 error_t
 diskfs_init_dir (struct node *dp, struct node *pdp, struct protid *cred)
 {
@@ -53,6 +57,9 @@ diskfs_clear_directory (struct node *dp, struct node *pdp,
   /* Take '.' directory into account */
   dp->dn_stat.st_nlink--;
 
+  /* DP can still be in use when its parent is gone.  */
+  dp->dn->u.dir.dotdot = 0;
+
   return 0;
 }
 
@@ -70,6 +77,14 @@ diskfs_get_directs (struct node *dp, int entry, int n,
   struct tmpfs_dirent *d;
   struct dirent *entp;
   int i;
+
+  /* A removed directory has no entries, not even these two.  */
+  if (dp->dn->u.dir.dotdot == 0 && dp != diskfs_root_node)
+    {
+      *datacnt = 0;
+      *amt = 0;
+      return 0;
+    }
 
   if (bufsiz == 0)
     bufsiz = dp->dn_stat.st_size
@@ -98,7 +113,6 @@ diskfs_get_directs (struct node *dp, int entry, int n,
     {
       if (dp->dn->u.dir.dotdot == 0)
 	{
-	  assert_backtrace (dp == diskfs_root_node);
 	  /* Use something not zero and not an st_ino value for any node in
 	     this filesystem.  Since we use pointer values, 2 will never
 	     be a valid number.  */
@@ -196,36 +210,37 @@ diskfs_lookup_hard (struct node *dp,
     }
   if (namelen == 2 && name[0] == '.' && name[1] == '.')
     {
-      struct disknode *dddn = dp->dn->u.dir.dotdot;
-      error_t err;
+      struct disknode *dddn;
 
       assert_backtrace (np != 0);
-      if (dddn == 0)		/* root directory */
-	return EAGAIN;
+      while ((dddn = dp->dn->u.dir.dotdot) != 0)
+	{
+	  /* The parent stays as long as DP is locked.  */
+	  *np = tmpfs_node (dddn);
+	  if (spec_dotdot && (type == REMOVE || type == RENAME))
+	    return 0;
 
-      if (spec_dotdot && (type == REMOVE || type == RENAME))
-        {
-	  *np = *dddn->hprevp;
-	  assert_backtrace (*np);
-	  assert_backtrace ((*np)->dn == dddn);
-	  assert_backtrace (*dddn->hprevp == *np);
-	  return 0;
-	}
-      else
-        {
+	  /* A parent is locked before its entries, so DP has to be unlocked
+	     around that.  diskfs_nref might lock the parent.  */
+	  refcounts_ref (&(*np)->refcounts, NULL);
 	  pthread_mutex_unlock (&dp->lock);
-          err = diskfs_cached_lookup ((ino_t) (intptr_t) dddn, np);
-
+	  pthread_mutex_lock (&(*np)->lock);
 	  if (spec_dotdot && type == LOOKUP)
-	    diskfs_nrele (dp);
-	  else
-	    pthread_mutex_lock (&dp->lock);
+	    {
+	      diskfs_nrele (dp);
+	      return 0;
+	    }
+	  pthread_mutex_lock (&dp->lock);
+	  if (dp->dn->u.dir.dotdot == dddn)
+	    return 0;
 
-	  if (err)
-	    *np = 0;
-
-          return err;
+	  /* DP was moved or removed in between.  */
+	  diskfs_nput (*np);
 	}
+
+      *np = 0;
+      /* If this is not the root directory, it has been removed.  */
+      return dp == diskfs_root_node ? EAGAIN : ENOENT;
     }
 
   for (d = *(prevp = &dp->dn->u.dir.entries); d != 0;

@@ -181,25 +181,39 @@ hash (ino64_t dir_cache_id, const char *name)
   return h;
 }
 
-/* Node NP has just been found in DIR with NAME.  If NP is null, that
-   means that this name has been confirmed as absent in the directory. */
-void
-diskfs_enter_lookup_cache (struct node *dir, struct node *np, const char *name)
+/* Enter VALUE for NAME in the directory DIR.  Return zero if there is no
+   memory for it.  */
+static int
+enter (struct node *dir, ino64_t value, const char *name)
 {
   unsigned long key = hash (dir->cache_id, name);
-  ino64_t value = np ? np->cache_id : 0;
   struct cache_bucket *bucket;
   int i = 0, found;
 
   pthread_mutex_lock (&cache_lock);
   found = lookup (dir->cache_id, name, key, &bucket, &i);
   if (! found)
-    add_entry (bucket, i, name, key, dir->cache_id, value);
+    {
+      add_entry (bucket, i, name, key, dir->cache_id, value);
+      found = valid_entry (bucket, i);
+    }
   else
     if (bucket->node_cache_id[i] != value)
       bucket->node_cache_id[i] = value;
 
   pthread_mutex_unlock (&cache_lock);
+  return found;
+}
+
+/* Node NP has just been found in DIR with NAME.  If NP is null, that
+   means that this name has been confirmed as absent in the directory. */
+void
+diskfs_enter_lookup_cache (struct node *dir, struct node *np, const char *name)
+{
+  if (! diskfs_cache_dotdot && strcmp (name, "..") == 0)
+    return;
+
+  enter (dir, np ? np->cache_id : 0, name);
 }
 
 /* Purge all references in the cache to NP as a node inside
@@ -222,6 +236,39 @@ diskfs_purge_lookup_cache (struct node *dp, struct node *np)
   pthread_mutex_unlock (&cache_lock);
 }
 
+/* DP is a locked directory and its entry `..' names CACHE_ID.  Return the
+   node corresponding to that in *NPP, locked, with a new reference.
+
+   The lock of a parent comes before those of its entries, so DP is unlocked
+   if we have to wait for it.  Return EAGAIN, and no node, if `..' can have
+   changed meanwhile.  */
+error_t
+diskfs_lock_parent (struct node *dp, ino64_t cache_id, struct node **npp)
+{
+  struct cache_bucket *bucket;
+  error_t err;
+  int i, same;
+
+  /* Who changes `..' has DP locked, and purges this.  */
+  if (! enter (dp, cache_id, ".."))
+    return ENOMEM;
+
+  err = _diskfs_cached_lookup_parent (dp, cache_id, npp);
+  if (err)
+    return err;
+
+  pthread_mutex_lock (&cache_lock);
+  same = lookup (dp->cache_id, "..", hash (dp->cache_id, ".."), &bucket, &i)
+	 && bucket->node_cache_id[i] == cache_id;
+  pthread_mutex_unlock (&cache_lock);
+  if (same)
+    return 0;
+
+  diskfs_nput (*npp);
+  *npp = 0;
+  return EAGAIN;
+}
+
 /* Scan the cache looking for NAME inside DIR.  If we don't know
    anything entry at all, then return 0.  If the entry is confirmed to
    not exist, then return -1.  Otherwise, return NP for the entry, with
@@ -262,29 +309,9 @@ diskfs_check_lookup_cache (struct node *dir, const char *name)
 
 	  /* Node locks are taken parent before child, so a child is locked
 	     while DIR stays locked.  Its parent, named by "..", comes before
-	     DIR in that order: DIR has to be dropped around it.  */
+	     DIR in that order.  */
 	  if (lookup_parent)
-	    {
-	      pthread_mutex_unlock (&dir->lock);
-	      err = diskfs_cached_lookup (id, &np);
-	      pthread_mutex_lock (&dir->lock);
-	      if (err)
-		return 0;
-
-	      /* DIR was unlocked: check that the cache still says the same. */
-	      pthread_mutex_lock (&cache_lock);
-	      found = lookup (dir->cache_id, name, key, &bucket, &i);
-	      if (! found
-		  || bucket->node_cache_id[i] != id)
-		{
-		  pthread_mutex_unlock (&cache_lock);
-
-		  /* Lose */
-		  diskfs_nput (np);
-		  return 0;
-		}
-	      pthread_mutex_unlock (&cache_lock);
-	    }
+	    err = diskfs_lock_parent (dir, id, &np);
 	  else
 	    err = diskfs_cached_lookup (id, &np);
 	  return err ? 0 : np;

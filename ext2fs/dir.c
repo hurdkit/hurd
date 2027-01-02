@@ -205,7 +205,6 @@ diskfs_lookup_hard (struct node *dp, const char *name, lookup_flags_t l_flags,
   size_t namelen;
   int spec_dotdot;
   struct node *np = 0;
-  ino_t retry_dotdot = 0;
   /* A ".." lookup carries SPEC_DOTDOT alongside the lookup type.  Compare
      the type alone so a read-only special lookup does not request a
      writable pager that keeps the directory from becoming read-only.  */
@@ -341,98 +340,20 @@ diskfs_lookup_hard (struct node *dp, const char *name, lookup_flags_t l_flags,
 	  goto out;
 	}
 
-      /* We can't just do diskfs_cached_lookup, because we would then deadlock.
-	 So we do this.  Ick.  */
-      else if (retry_dotdot)
-	{
-	  /* Check to see that we got the same answer as last time. */
-	  if (inum != retry_dotdot)
-	    {
-	      /* Drop what we *thought* was .. and try again.  NP is
-		 NULL or reference-held but unlocked (both dances drop
-		 its lock before relocking DP).  Use nrele, never nput:
-		 nput would unlock a node held by someone else. */
-	      if (np)
-	        diskfs_nrele (np);
-	      np = NULL;
-	      pthread_mutex_unlock (&dp->lock);
-	      err = diskfs_cached_lookup (inum, &np);
-	      /* Keep the reference, drop the target lock before
-		 relocking DP (no wait holds the target).  Acceptance
-		 below retakes it only after the rescan confirms. */
-	      if (!err)
-		{
-		  diskfs_nref (np);
-		  diskfs_nput (np);
-		}
-	      pthread_mutex_lock (&dp->lock);
-	      if (err)
-		goto out;
-	      retry_dotdot = inum;
-	      goto try_again;
-	    }
-	  /* Entry confirmed.  The dance kept the reference but
-	     dropped the lock; retake it below.  The first-dance
-	     branch (np == NULL) fetches the locked node fresh. */
-	  else if (np)
-	    {
-	      /* Retake the target lock without holding DP across
-		 the wait (ABBA).  If the node is no longer this
-		 scan's entry, put it and rescan. */
-	      pthread_mutex_unlock (&dp->lock);
-	      pthread_mutex_lock (&np->lock);
-	      pthread_mutex_lock (&dp->lock);
-	      if (np != dp && np->cache_id != inum)
-		{
-		  diskfs_nput (np);
-		  np = NULL;
-		  goto try_again;
-		}
-	    }
-	  else
-	    {
-	      pthread_mutex_unlock (&dp->lock);
-	      err = diskfs_cached_lookup (inum, &np);
-	      if (err)
-		{
-		  pthread_mutex_lock (&dp->lock);
-		  goto out;
-		}
-	      pthread_mutex_lock (&dp->lock);
-	    }
-	}
-      else if (!spec_dotdot)
-	{
-	  /* Lock them in the proper order, and then
-	     repeat the directory scan to see if this is still
-	     right.  */
-	  pthread_mutex_unlock (&dp->lock);
-	  err = diskfs_cached_lookup (inum, &np);
-	  if (!err)
-	    diskfs_nput (np);
-	  pthread_mutex_lock (&dp->lock);
-	  np = NULL;
-	  if (err)
-	    goto out;
-	  retry_dotdot = inum;
-	  goto try_again;
-	}
-
-      /* Here below are the spec dotdot cases. */
-      else if (type == RENAME || type == REMOVE)
+      else if (spec_dotdot && (type == RENAME || type == REMOVE))
 	np = diskfs_cached_ifind (inum);
 
-      else if (type == LOOKUP)
+      else if (!spec_dotdot || type == LOOKUP)
 	{
-	  /* On failure the caller still has DP, locked.  */
-	  pthread_mutex_unlock (&dp->lock);
-	  err = diskfs_cached_lookup (inum, &np);
+	  /* Lock them in the proper order.  DP can change meanwhile.  On
+	     failure the caller still has DP, locked.  */
+	  err = diskfs_lock_parent (dp, inum, &np);
+	  if (err == EAGAIN)
+	    goto try_again;
 	  if (err)
-	    {
-	      pthread_mutex_lock (&dp->lock);
-	      goto out;
-	    }
-	  diskfs_nrele (dp);
+	    goto out;
+	  if (spec_dotdot)
+	    diskfs_nput (dp);
 	}
       else
 	assert_backtrace (0);

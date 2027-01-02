@@ -335,8 +335,8 @@ diskfs_lookup (struct node *dp, char *name, lookup_flags_t l_flags,
 	    }
 	}
 
-      if (((l_flags & ~SPEC_DOTDOT) == LOOKUP
-	   || (l_flags & ~SPEC_DOTDOT) == CREATE) && !err && np)
+      /* With SPEC_DOTDOT DP is released now.  */
+      if ((l_flags == LOOKUP || l_flags == CREATE) && !err && np)
 	diskfs_enter_lookup_cache (dp, *np, name);
       else if ((l_flags & ~SPEC_DOTDOT) == LOOKUP && err == ENOENT)
 	diskfs_enter_lookup_cache (dp, 0, name);

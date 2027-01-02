@@ -4084,6 +4084,14 @@ with a newly-allocated reference.
 Return the node corresponding to @var{cache_id} in @code{*@var{npp}}.
 @end deftypefun
 
+@deftypefun error_t diskfs_lock_parent (@w{struct node *@var{dp}}, @w{int @var{cache_id}}, @w{struct node **@var{npp}})
+@var{dp} is a locked directory and its entry @file{..} names
+@var{cache_id}.  Return the corresponding node, locked and with a new
+reference, in @code{*@var{npp}}.  Return @code{EAGAIN}, and no node, if
+@file{..} can have changed meanwhile.  @var{dp} is locked again afterwards,
+but not all the time.  This is for file systems which use the node cache.
+@end deftypefun
+
 @deftypefun void diskfs_enter_lookup_cache (@w{struct node *@var{dir}}, @w{struct node *@var{np}}, @w{const char *@var{name}})
 Node @var{np} has just been found in @var{dir} with @var{name}.  If
 @var{np} is null, that means that this name has been confirmed as absent
@@ -4491,6 +4499,13 @@ hook functions are used.
 These variables should be nonzero if and only if the filesystem format
 supports shortcutting character device node, block device node, FIFO, or
 Unix-domain socket translation, respectively.
+@end deftypevar
+
+@deftypevar int diskfs_cache_dotdot
+If this is zero, @file{..} is not kept in the cache of names, and
+@code{diskfs_lookup_hard} is called for it each time.  It has to be zero in
+a file system which does not use the node cache, because the cache of names
+calls @code{diskfs_lock_parent}.  The default is 1.
 @end deftypevar
 
 @deftypevar int diskfs_default_sync_interval

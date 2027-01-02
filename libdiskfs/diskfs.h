@@ -305,6 +305,12 @@ extern int diskfs_shortcut_fifo;
    filesystem format supports shortcutting ifsock translation. */
 extern int diskfs_shortcut_ifsock;
 
+/* The user may define this variable, otherwise it is 1.  If it is zero, `..'
+   is not kept in the cache of names, and diskfs_lookup_hard is called for it
+   each time.  It has to be zero in a file system which does not use the node
+   cache, because the cache of names calls diskfs_lock_parent.  */
+extern int diskfs_cache_dotdot;
+
 /* The user may define this variable, otherwise it has a default value of 30.
    diskfs_set_sync_interval is called with this value when the first diskfs
    thread is started up (in diskfs_spawn_first_thread).   */
@@ -1166,6 +1172,14 @@ void diskfs_purge_lookup_cache (struct node *dp, struct node *np);
    not exist, then return -1.  Otherwise, return NP for the entry, with
    a newly allocated reference. */
 struct node *diskfs_check_lookup_cache (struct node *dir, const char *name);
+
+/* DP is a locked directory and its entry `..' names CACHE_ID.  Return the
+   node corresponding to that in *NPP, locked, with a new reference.  Return
+   EAGAIN, and no node, if `..' can have changed meanwhile.  DP is locked
+   again afterwards, but not all the time.  This is for file systems which
+   use the node cache.  */
+error_t diskfs_lock_parent (struct node *dp, ino64_t cache_id,
+			    struct node **npp);
 
 /* Rename directory node FNP (whose parent is FDP, and which has name
    FROMNAME in that directory) to have name TONAME inside directory

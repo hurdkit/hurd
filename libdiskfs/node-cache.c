@@ -105,14 +105,17 @@ diskfs_cached_lookup (ino_t inum, struct node **npp)
   return diskfs_cached_lookup_context (inum, npp, NULL);
 }
 
-/* Fetch inode INUM, set *NPP to the node structure;
-   gain one user reference and lock the node.  */
-error_t
-diskfs_cached_lookup_context (ino_t inum, struct node **npp,
-			      struct lookup_context *ctx)
+/* Fetch inode INUM, set *NPP to the node structure and gain one hard
+   reference, without waiting for the lock of the node.  If the node was not
+   in the cache, it is locked now, and *HARD is 0.  Otherwise *HARD is the
+   number of hard references it has, for lock_node.  */
+static error_t
+get_node (ino_t inum, struct node **npp, struct lookup_context *ctx,
+	  unsigned int *hard)
 {
   error_t err;
-  struct node *np, *tmp;
+  struct node *np, *tmp, *unused = NULL;
+  struct references result;
   hurd_ihash_locp_t slot;
 
   pthread_rwlock_rdlock (&nodecache_lock);
@@ -135,7 +138,7 @@ diskfs_cached_lookup_context (ino_t inum, struct node **npp,
   if (tmp)
     {
       /* We lost a race.  */
-      diskfs_nput (np);
+      unused = np;
       np = tmp;
       goto gotit;
     }
@@ -170,15 +173,78 @@ diskfs_cached_lookup_context (ino_t inum, struct node **npp,
   else
     {
       *npp = np;
+      *hard = 0;
       return 0;
     }
 
  gotit:
-  diskfs_nref (np);
+  /* Who releases the last hard reference to a node without links has the
+     node locked and waits for NODECACHE_LOCK.  So do not wait for a node
+     here.  */
+  refcounts_ref (&np->refcounts, &result);
   pthread_rwlock_unlock (&nodecache_lock);
-  pthread_mutex_lock (&np->lock);
+
+  if (unused)
+    {
+      /* Nothing was read into it.  Don't delete from disk. */
+      unused->dn_stat.st_nlink = 1;
+      diskfs_nput (unused);
+    }
+
   *npp = np;
+  *hard = result.hard;
   return 0;
+}
+
+/* Lock NP, which get_node has found with HARD hard references.  */
+static void
+lock_node (struct node *np, unsigned int hard)
+{
+  pthread_mutex_lock (&np->lock);
+  if (hard == 1)
+    diskfs_new_hardrefs (np);
+}
+
+/* Fetch inode INUM, set *NPP to the node structure;
+   gain one user reference and lock the node.  */
+error_t
+diskfs_cached_lookup_context (ino_t inum, struct node **npp,
+			      struct lookup_context *ctx)
+{
+  unsigned int hard;
+  error_t err = get_node (inum, npp, ctx, &hard);
+
+  if (!err && hard)
+    lock_node (*npp, hard);
+  return err;
+}
+
+/* DP is a locked directory and its entry `..' names inode INUM.  Set *NPP to
+   the node structure of that, gain one user reference and lock the node.
+
+   The lock of a directory comes before those of the directories in it, so DP
+   is unlocked meanwhile if we have to wait.  The reference is gained before
+   that: as long as DP names it, the parent has links.  Later its inode could
+   be about to be freed.  To read it from the disk then, and to release that
+   node, would free it a second time.  */
+error_t
+_diskfs_cached_lookup_parent (struct node *dp, ino_t inum, struct node **npp)
+{
+  unsigned int hard;
+  error_t err;
+
+  if (inum == dp->cache_id)
+    /* The file system is damaged.  */
+    return EIO;
+
+  err = get_node (inum, npp, NULL, &hard);
+  if (!err && hard)
+    {
+      pthread_mutex_unlock (&dp->lock);
+      lock_node (*npp, hard);
+      pthread_mutex_lock (&dp->lock);
+    }
+  return err;
 }
 
 /* Lookup node INUM (which must have a reference already) and return it

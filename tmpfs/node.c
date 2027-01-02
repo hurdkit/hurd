@@ -246,6 +246,18 @@ diskfs_cached_lookup (ino_t inum, struct node **npp)
   return 0;
 }
 
+struct node *
+tmpfs_node (struct disknode *dn)
+{
+  struct node *np;
+
+  pthread_rwlock_rdlock (&all_nodes_lock);
+  np = *dn->hprevp;
+  assert_backtrace (np->dn == dn);
+  pthread_rwlock_unlock (&all_nodes_lock);
+  return np;
+}
+
 error_t
 diskfs_node_iterate (error_t (*fun) (struct node *))
 {

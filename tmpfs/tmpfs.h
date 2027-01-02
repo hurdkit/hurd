@@ -69,6 +69,10 @@ struct tmpfs_dirent
   char name[0];
 };
 
+/* Return the node of DN, which must have links or be in use.  This neither
+   locks the node nor adds a reference.  */
+struct node *tmpfs_node (struct disknode *dn);
+
 extern off_t tmpfs_page_limit;
 extern mach_port_t default_pager;
 
