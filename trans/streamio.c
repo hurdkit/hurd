@@ -32,6 +32,7 @@
 #include <device/device_request.h>
 
 #include <hurd.h>
+#include <hurd/sigpreempt.h>
 #include <hurd/ports.h>
 #include <hurd/trivfs.h>
 #include <version.h>
@@ -164,7 +165,10 @@ buffer_write (struct buffer *b, const void *data, size_t len)
       b->tail = b->buf + readable;
     }
 
-  memcpy (b->tail, data, len);
+  /* DATA can be the client's memory, which may not be readable.  Nothing
+     is written then.  */
+  if (hurd_safe_copyin (b->tail, data, len))
+    return 0;
   b->tail += len;
 
   pthread_cond_broadcast (b->wait);
@@ -1232,6 +1236,8 @@ dev_write (const void *buf, size_t len, size_t *amount, int nowait)
     }
 
   *amount = buffer_write (output_buffer, buf, len);
+  if (len && ! *amount)
+    return EFAULT;		/* BUF could not be read.  */
   err = start_output (nowait);
 
   return err;

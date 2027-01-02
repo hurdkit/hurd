@@ -21,6 +21,7 @@
 #include <sys/socket.h>
 
 #include <hurd/pipe.h>
+#include <hurd/sigpreempt.h>
 
 #include "sock.h"
 #include "connq.h"
@@ -627,7 +628,12 @@ S_socket_setopt (struct sock_user *user,
 		ret = EINVAL;
 		break;
 	      }
-	    new = *(int *)value;
+	    /* VALUE can be the client's memory, which may not be readable.  */
+	    if (hurd_safe_copyin (&new, value, sizeof new))
+	      {
+		ret = EFAULT;
+		break;
+	      }
 	    if (new <= 0)
 	      {
 		ret = EINVAL;
@@ -661,7 +667,12 @@ S_socket_setopt (struct sock_user *user,
 		ret = EINVAL;
 		break;
 	      }
-	    new = *(int *)value;
+	    /* VALUE can be the client's memory, which may not be readable.  */
+	    if (hurd_safe_copyin (&new, value, sizeof new))
+	      {
+		ret = EFAULT;
+		break;
+	      }
 	    if (new <= 0)
 	      {
 		ret = EINVAL;

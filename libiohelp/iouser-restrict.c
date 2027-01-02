@@ -16,6 +16,7 @@
    Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA. */
 
 #include "iohelp.h"
+#include <client-data.h>
 
 /* Tell if the array LIST (of size N) contains a member equal to QUERY. */
 static inline int
@@ -40,8 +41,10 @@ iohelp_restrict_iouser (struct iouser **new_user,
   else
     {
       struct idvec *uvec, *gvec;
+      uid_t *want_uids;
+      gid_t *want_gids;
       unsigned int i;
-      error_t err;
+      error_t err = 0;
 
       uvec = make_idvec ();
       if (! uvec)
@@ -54,16 +57,21 @@ iohelp_restrict_iouser (struct iouser **new_user,
 	  return ENOMEM;
 	}
 
+      want_uids = copy_client_data (uids, nuids, sizeof *uids, &err);
+      want_gids = copy_client_data (gids, ngids, sizeof *gids, &err);
+      if (err)
+	goto out;
+
       /* Otherwise, use any of the requested ids that OLD_USER already has.  */
       for (i = 0; i < old_user->uids->num; i++)
-	if (listmember (uids, old_user->uids->ids[i], nuids))
+	if (listmember (want_uids, old_user->uids->ids[i], nuids))
 	  {
 	    err = idvec_add (uvec, old_user->uids->ids[i]);
 	    if (err)
 	      goto out;
 	  }
       for (i = 0; i < old_user->gids->num; i++)
-	if (listmember (gids, old_user->gids->ids[i], ngids))
+	if (listmember (want_gids, old_user->gids->ids[i], ngids))
 	  {
 	    err = idvec_add (gvec, old_user->gids->ids[i]);
 	    if (err)
@@ -78,6 +86,8 @@ iohelp_restrict_iouser (struct iouser **new_user,
 	  idvec_free (uvec);
 	  idvec_free (gvec);
 	}
+      free (want_uids);
+      free (want_gids);
       return err;
     }
 }

@@ -22,6 +22,7 @@
 #include <sys/sysmacros.h>
 #include <hurd/paths.h>
 #include <hurd/fsys.h>
+#include <client-data.h>
 
 /* One try of file_set_translator; see diskfs_retry_enospc.  */
 static error_t
@@ -268,13 +269,24 @@ diskfs_S_file_set_translator (struct protid *cred,
                               mach_msg_type_number_t passivelen,
                               fsys_t active)
 {
+  error_t err = 0;
+  char *copy = copy_client_data (passive, passivelen, 1, &err);
+
+  if (err)
+    return err;
+  if (copy)
+    passive = copy;
+
   /* An active translator is set first, and a retry would set it again:
      only a passive one, such as a symlink, is tried again.  */
   if (active_flags & FS_TRANS_SET)
-    return try_set_translator (cred, passive_flags, active_flags,
-			       killtrans_flags, passive, passivelen, active);
-  return diskfs_retry_enospc (try_set_translator (cred, passive_flags,
-						  active_flags, killtrans_flags,
-						  passive, passivelen,
-						  active));
+    err = try_set_translator (cred, passive_flags, active_flags,
+			      killtrans_flags, passive, passivelen, active);
+  else
+    err = diskfs_retry_enospc (try_set_translator (cred, passive_flags,
+						   active_flags,
+						   killtrans_flags, passive,
+						   passivelen, active));
+  free (copy);
+  return err;
 }

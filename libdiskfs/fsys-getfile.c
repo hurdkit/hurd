@@ -19,6 +19,7 @@
    the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.  */
 
 #include <fcntl.h>
+#include <hurd/sigpreempt.h>
 
 #include "priv.h"
 #include "fsys_S.h"
@@ -37,7 +38,7 @@ diskfs_S_fsys_getfile (struct diskfs_control *pt,
   int flags;
   error_t err;
   struct node *node;
-  const union diskfs_fhandle *f;
+  union diskfs_fhandle f;
   struct protid *new_cred;
   struct peropen *new_po;
   struct iouser *user;
@@ -46,25 +47,27 @@ diskfs_S_fsys_getfile (struct diskfs_control *pt,
   if (!pt)
     return EOPNOTSUPP;
 
-  if (handle_len != sizeof *f)
+  if (handle_len != sizeof f)
     {
       return EINVAL;
     }
 
-  f = (const union diskfs_fhandle *) handle;
+  /* HANDLE can be the client's memory, which may not be readable.  */
+  if (hurd_safe_copyin (&f, handle, sizeof f))
+    return EFAULT;
 
   /* The lookup locks the node and the nput below can drop it.  Take the
      handle before the lock so no start under it waits.  */
   txn = diskfs_journal_start_transaction ();
 
-  err = diskfs_cached_lookup (f->data.cache_id, &node);
+  err = diskfs_cached_lookup (f.data.cache_id, &node);
   if (err)
     {
       diskfs_journal_stop_transaction (txn);
       return err;
     }
 
-  if (node->dn_stat.st_gen != f->data.gen)
+  if (node->dn_stat.st_gen != f.data.gen)
     {
       diskfs_nput (node);
       diskfs_journal_stop_transaction (txn);

@@ -29,6 +29,7 @@
 #include <hurd/ports.h>
 #include <hurd/ihash.h>
 #include <idvec.h>
+#include <client-data.h>
 #include <assert-backtrace.h>
 #include <argp.h>
 #include <error.h>
@@ -123,13 +124,28 @@ S_auth_makeauth (struct authhandle *auth,
 		 const uid_t *agids, mach_msg_type_number_t nagids,
 		 mach_port_t *newhandle)
 {
-  struct authhandle *newauth, *auths[1 + nauths];
+  struct authhandle *newauth, **auths;
+  uid_t *copies[4];
   int hasroot = 0;
-  error_t err;
+  error_t err = 0;
   size_t i, j;
 
   if (!auth)
     return EOPNOTSUPP;
+
+  /* The lists of ids can be the client's memory, which may not be
+     readable.  */
+  euids = copies[0] = copy_client_data (euids, neuids, sizeof *euids, &err);
+  auids = copies[1] = copy_client_data (auids, nauids, sizeof *auids, &err);
+  egids = copies[2] = copy_client_data (egids, negids, sizeof *egids, &err);
+  agids = copies[3] = copy_client_data (agids, nagids, sizeof *agids, &err);
+
+  /* The client chooses NAUTHS, so this does not go on the stack.  */
+  auths = reallocarray (NULL, (size_t) nauths + 1, sizeof *auths);
+  if (! err && ! auths)
+    err = ENOMEM;
+  if (err)
+    goto out;
 
   auths[0] = auth;
 
@@ -233,16 +249,19 @@ S_auth_makeauth (struct authhandle *auth,
       ports_port_deref (newauth);
     }
 
-  for (j = 1; j < nauths; j++)
-    if (auths[j])
-      ports_port_deref (auths[j]);
-  return err;
+  goto deref;
 
  eperm:
+  err = EPERM;
+ deref:
   for (j = 1; j < nauths; j++)
     if (auths[j])
       ports_port_deref (auths[j]);
-  return EPERM;
+ out:
+  free (auths);
+  for (i = 0; i < 4; i++)
+    free (copies[i]);
+  return err;
 }
 
 /* Transaction handling.  */

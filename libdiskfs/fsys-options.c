@@ -22,6 +22,7 @@
 #include <argz.h>
 #include <hurd/fsys.h>
 #include <string.h>
+#include <client-data.h>
 
 #include "priv.h"
 #include "fsys_S.h"
@@ -54,10 +55,18 @@ diskfs_S_fsys_set_options (struct diskfs_control *pt,
 			   int do_children)
 {
   error_t err = 0;
-  struct args args = { data, len, do_children };
+  char *copy;
 
   if (!pt)
     return EOPNOTSUPP;
+
+  copy = copy_client_data (data, len, 1, &err);
+  if (err)
+    return err;
+  if (copy)
+    data = copy;
+
+  struct args args = { data, len, do_children };
 
   if (do_children)
     {
@@ -73,6 +82,7 @@ diskfs_S_fsys_set_options (struct diskfs_control *pt,
       pthread_rwlock_unlock (&diskfs_fsys_lock);
     }
 
+  free (copy);
   return err;
 }
 

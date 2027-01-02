@@ -33,6 +33,7 @@
 #include <unistd.h>
 #include <mach/notify.h>
 #include <sys/mman.h>
+#include <client-data.h>
 
 kern_return_t
 S_io_write (struct sock_user *user,
@@ -447,9 +448,20 @@ S_io_restrict_auth (struct sock_user *user,
   struct sock_user *newuser;
   int i, j;
   int isroot;
+  uid_t *uids_copy;
+  gid_t *gids_copy;
+  error_t err = 0;
 
   if (!user)
     return EOPNOTSUPP;
+
+  uids = uids_copy = copy_client_data (uids, uidslen, sizeof *uids, &err);
+  gids = gids_copy = copy_client_data (gids, gidslen, sizeof *gids, &err);
+  if (err)
+    {
+      free (uids_copy);
+      return err;
+    }
 
   pthread_mutex_lock (&global_lock);
 
@@ -471,6 +483,8 @@ S_io_restrict_auth (struct sock_user *user,
   *newobject_type = MACH_MSG_TYPE_MAKE_SEND;
   ports_port_deref (newuser);
   pthread_mutex_unlock (&global_lock);
+  free (uids_copy);
+  free (gids_copy);
   return 0;
 }
 

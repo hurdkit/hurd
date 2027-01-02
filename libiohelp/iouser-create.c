@@ -17,6 +17,7 @@
 
 #include "iohelp.h"
 #include <stdlib.h>
+#include <client-data.h>
 
 error_t
 iohelp_create_iouser (struct iouser **user, struct idvec *uids,
@@ -104,8 +105,8 @@ iohelp_create_complex_iouser (struct iouser **user,
   if (! gids)
     E (ENOMEM);
 
-  E (idvec_set_ids (uids, uvec, nuids));
-  E (idvec_set_ids (gids, gvec, ngids));
+  E (idvec_set_client_ids (uids, uvec, nuids));
+  E (idvec_set_client_ids (gids, gvec, ngids));
 
   E (iohelp_create_iouser (user, uids, gids));
 

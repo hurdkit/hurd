@@ -24,6 +24,7 @@
 #include <hurd/fshelp.h>
 #include <hurd/fsys.h>
 #include <fcntl.h>
+#include <client-data.h>
 
 /* Implement fsys_getroot as described in <hurd/fsys.defs>. */
 kern_return_t
@@ -62,9 +63,15 @@ diskfs_S_fsys_getroot (struct diskfs_control *pt,
 
   user.uids = make_idvec ();
   user.gids = make_idvec ();
-  idvec_set_ids (user.uids, uids, nuids);
-  idvec_set_ids (user.gids, gids, ngids);
 #define drop_idvec() idvec_free (user.gids); idvec_free (user.uids)
+  err = idvec_set_client_ids (user.uids, uids, nuids);
+  if (! err)
+    err = idvec_set_client_ids (user.gids, gids, ngids);
+  if (err)
+    {
+      drop_idvec ();
+      return err;
+    }
 
   pthread_rwlock_rdlock (&diskfs_fsys_lock);
   /* Reading a root symlink that is not stored in the inode updates its
