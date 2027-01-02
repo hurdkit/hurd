@@ -169,7 +169,8 @@ netfs_try_dropping_softrefs (struct node *np)
 
 /* Change the file handle used for node NP to be the handle at P.
    Make sure the hash table stays up to date.  Return the address
-   after the handle.  The lock on the node should be held.  */
+   after the handle, or null if it is too long for one.  The lock on the
+   node should be held.  */
 int *
 recache_handle (int *p, struct node *np)
 {
@@ -181,6 +182,8 @@ recache_handle (int *p, struct node *np)
     {
       len = ntohl (*p);
       p++;
+      if (len > NFS3_FHSIZE)
+	return 0;
     }
   
   /* Unlink it */
@@ -195,5 +198,5 @@ recache_handle (int *p, struct node *np)
   hurd_ihash_add (&nodehash, (hurd_ihash_key_t) &np->nn->handle, np);
   
   pthread_mutex_unlock (&nodehash_ihash_lock);
-  return p + len / sizeof (int);
+  return p + INTSIZE (len);
 }

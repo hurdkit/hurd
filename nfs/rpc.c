@@ -43,6 +43,7 @@ struct rpc_list
 {
   struct rpc_list *next, **prevp;
   void *reply;
+  size_t reply_len;
 };
 
 /* A list of all pending RPCs.  */
@@ -172,9 +173,10 @@ link_rpc (struct rpc_list **list, struct rpc_list *hdr)
    the filledin args.  Set *PP to the address of the reply contents
    themselves.  The user will be expected to free *RPCBUF (which will
    have changed) when done with the reply contents.  The old value of
-   *RPCBUF will be freed by this routine.  */
+   *RPCBUF will be freed by this routine.  Set *LEN to the length of the
+   reply, counted from *RPCBUF.  */
 error_t
-conduct_rpc (void **rpcbuf, int **pp)
+conduct_rpc_len (void **rpcbuf, int **pp, size_t *len)
 {
   struct rpc_list *hdr = *rpcbuf;
   error_t err;
@@ -247,6 +249,7 @@ conduct_rpc (void **rpcbuf, int **pp)
 
   /* Switch to the reply buffer.  */
   *rpcbuf = hdr->reply;
+  *len = hdr->reply_len;
   free (hdr);
 
   /* Process the reply, dissecting errors.  When we're done and if
@@ -314,6 +317,11 @@ conduct_rpc (void **rpcbuf, int **pp)
 	  p++;			/* Skip verf type.  */
 	  n = ntohl (*p);	/* Size of verf.  */
 	  p++;
+	  if (n < 0 || n > MAX_AUTH_BYTES)
+	    {
+	      err = EBADRPC;
+	      break;
+	    }
 	  p += INTSIZE (n);	/* Skip verf itself.  */
 
 	  switch (ntohl (*p))
@@ -346,6 +354,15 @@ conduct_rpc (void **rpcbuf, int **pp)
       break;
     }
   return err;
+}
+
+/* Like conduct_rpc_len, for a caller who does not need the length.  */
+error_t
+conduct_rpc (void **rpcbuf, int **pp)
+{
+  size_t len;
+
+  return conduct_rpc_len (rpcbuf, pp, &len);
 }
 
 /* Dedicated thread to signal those waiting on rpc_wakeup
@@ -405,6 +422,7 @@ rpc_receive_thread (void *arg)
 	        {
 	          unlink_rpc (r);
 	          r->reply = buf;
+	          r->reply_len = cc;
 	          pthread_cond_broadcast (&rpc_wakeup);
 		  break;
 	        }

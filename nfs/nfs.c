@@ -434,7 +434,8 @@ xdr_decode_64bit (int *p, uint64_t *n)
 }
 
 /* Decode *P into an fhandle and look up the associated node.  Return
-   the address of the following data.  */
+   the address of the following data, or null if it is too long for a
+   handle.  */
 int *
 xdr_decode_fhandle (int *p, struct node **npp)
 {
@@ -446,11 +447,13 @@ xdr_decode_fhandle (int *p, struct node **npp)
     {
       handle.size = ntohl (*p);
       p++;
+      if (handle.size > NFS3_FHSIZE)
+	return 0;
     }
   memcpy (&handle.data, p, handle.size);
   /* Enter into cache.  */
   lookup_fhandle (&handle, npp);
-  return p + handle.size / sizeof (int);
+  return p + INTSIZE (handle.size);
 }
 
 /* Decode *P into a stat structure; return the address of the
