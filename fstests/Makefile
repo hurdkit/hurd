@@ -59,3 +59,4 @@ trivfserr-LDFLAGS = $(foreach f, \
 	mach_port_destroy ports_create_port iohelp_dup_iouser \
 	iohelp_create_complex_iouser iohelp_reauth file_check_access \
 	io_restrict_auth io_stat file_utimens file_utimes,-Wl,--wrap=$(f))
+exec-loader-LDFLAGS = -no-pie

@@ -626,6 +626,38 @@ requested_stack_size (const struct execdata *e,
   return size;
 }
 
+/* Return how much address space the PT_LOAD segments of E occupy,
+   relative to its load base.  */
+static vm_size_t
+elf_mapping_size (const struct execdata *e)
+{
+  vm_size_t size = 0;
+  ElfW(Word) i;
+
+  for (i = 0; i < e->info.elf.phnum; ++i)
+    {
+      const ElfW(Phdr) *phdr = &e->info.elf.phdr[i];
+      if (phdr->p_type == PT_LOAD)
+	{
+	  vm_size_t end = phdr->p_vaddr + phdr->p_memsz;
+	  if (end > size)
+	    size = end;
+	}
+    }
+  return size;
+}
+
+/* Return where to load an image that can go anywhere and has no
+   interpreter when it is the program itself: an ELF loader or a static
+   PIE.  A loader maps another program later, often one with fixed
+   addresses, so the loader and the stack behind it have to stay away
+   from where such programs are linked.  */
+static vm_address_t
+elf_dyn_base (void)
+{
+  return trunc_page ((vm_address_t) (VM_MAX_ADDRESS / 3 * 2));
+}
+
 
 static void
 check (struct execdata *e)
@@ -720,9 +752,10 @@ set_name (task_t task, const char *exec_name, pid_t pid)
   free (name);
 }
 
-/* Load the file.  */
+/* Load the file.  INTERPRETER is true when E is the interpreter of
+   another image, and not the image that the task is to run.  */
 static void
-load (task_t usertask, struct execdata *e)
+load (task_t usertask, struct execdata *e, bool interpreter)
 {
   ElfW(Word) i;
 
@@ -734,20 +767,21 @@ load (task_t usertask, struct execdata *e)
 
   if (e->info.elf.anywhere)
     {
-      vm_address_t mapping_size = 0;
+      vm_size_t mapping_size = elf_mapping_size (e);
       vm_address_t anywhere_start = 0;
+      bool high = !interpreter && e->interp.section == NULL;
 
-      /* Find out the overall mapping size.  TODO: This assumes that the
-         lowest PT_LOAD p_vaddr is always zero for PIC.  */
-      for (i = 0; i < e->info.elf.phnum; ++i)
-        {
-          ElfW(Phdr) *phdr = &e->info.elf.phdr[i];
-          if (phdr->p_type == PT_LOAD)
-            mapping_size = phdr->p_vaddr + phdr->p_memsz;
-        }
+      /* An image that can go anywhere and has no interpreter is loaded
+	 as the program itself.  Keep a loader, or a static PIE, and the
+	 stack behind it away from fixed-address programs.  vm_allocate
+	 with ANYWHERE true ignores the address; with ANYWHERE false it
+	 maps at the address given.  */
+      if (high)
+	anywhere_start = elf_dyn_base ();
 
-      /* Ask the kernel to find this much contiguous memory.  */
-      e->error = vm_allocate (usertask, &anywhere_start, mapping_size, 1);
+      /* Ask the kernel to find this much memory.  */
+      e->error = vm_allocate (usertask, &anywhere_start, mapping_size,
+			      !high);
       if (e->error)
         goto out;  /* not enough memory?  */
 
@@ -824,6 +858,7 @@ do_exec (file_t file,
   mach_msg_type_number_t i;
   int intarray_dealloc = 0;	/* Dealloc INTARRAY before returning?  */
   int oldtask_trashed = 0;	/* Have we trashed the old task?  */
+  bool high_program = false;
 
   /* Prime E for executing FILE and check its validity.  This must be an
      inline function because it stores pointers into alloca'd storage in E
@@ -1301,14 +1336,15 @@ do_exec (file_t file,
   }
 
   /* Load the file into the task.  */
-  load (newtask, &e);
+  high_program = e.info.elf.anywhere && e.interp.section == NULL;
+  load (newtask, &e, false);
   if (e.error)
     goto out;
 
   if (interp.file != MACH_PORT_NULL)
     {
       /* Load the interpreter file.  */
-      load (newtask, &interp);
+      load (newtask, &interp, true);
       if (interp.error)
 	{
 	  e.error = interp.error;
@@ -1367,8 +1403,14 @@ do_exec (file_t file,
 
   /* Start up the initial thread at the entry point.  A nonzero input
      stack_size makes mach_setup_thread() use that size instead of its
-     default.  */
+     default.  A nonzero input stack_base puts the stack there instead of
+     anywhere.  */
   boot->stack_base = 0;
+  if (high_program)
+    /* Put the stack behind an image loaded high, not in the low part of
+       the address space where fixed-address programs go.  */
+    boot->stack_base = round_page (e.info.elf.loadbase
+				   + elf_mapping_size (&e));
   boot->stack_size = requested_stack_size (&e, &interp);
   e.error = mach_setup_thread (newtask, thread,
 			       (void *) (e.interp.section ? interp.entry :
