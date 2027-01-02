@@ -113,7 +113,7 @@ S_pci_conf_read (struct protid * master, int reg, char **data,
    * libnetfs which is multi-threaded. A lock is needed for arbitration.
    */
   pthread_mutex_lock (lock);
-  err = pci_device_cfg_read (e->device, *data, reg, amount, &actual_len);
+  err = pci_bars_read (e, master->po, reg, *data, amount, &actual_len);
   pthread_mutex_unlock (lock);
 
   if (!err)
@@ -151,7 +151,7 @@ S_pci_conf_write (struct protid * master, int reg, const char *data, mach_msg_ty
     return err;
 
   pthread_mutex_lock (lock);
-  err = pci_device_cfg_write (e->device, data, reg, datalen, &actual_len);
+  err = pci_bars_write (e, master->po, reg, data, datalen, &actual_len);
   pthread_mutex_unlock (lock);
 
   if (!err)

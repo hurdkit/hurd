@@ -32,18 +32,30 @@
 
 #include "device_map.h"
 
+/* Read or write one block of the configuration space */
+static error_t
+config_op (struct pcifs_dirent *e, off_t offset, size_t len, void *data,
+	   int read)
+{
+  pciaddr_t actual = 0;
+
+  if (read)
+    return pci_bars_read (e, PCI_BARS_FILE_CLIENT, offset, data, len, &actual);
+
+  return pci_bars_write (e, PCI_BARS_FILE_CLIENT, offset, data, len, &actual);
+}
+
 /* Read or write a block of data from/to the configuration space */
 static error_t
-config_block_op (struct pci_device *dev, off_t offset, size_t * len,
-		 void *data, pci_io_op_t op)
+config_block_op (struct pcifs_dirent *e, off_t offset, size_t * len,
+		 void *data, int read)
 {
   error_t err;
   size_t pendent = *len;
-  pciaddr_t actual = 0;
 
   while (pendent >= 4)
     {
-      err = op (dev, data, offset, 4, &actual);
+      err = config_op (e, offset, 4, data, read);
       if (err)
 	return err;
 
@@ -54,7 +66,7 @@ config_block_op (struct pci_device *dev, off_t offset, size_t * len,
 
   if (pendent >= 2)
     {
-      err = op (dev, data, offset, 2, &actual);
+      err = config_op (e, offset, 2, data, read);
       if (err)
 	return err;
 
@@ -65,7 +77,7 @@ config_block_op (struct pci_device *dev, off_t offset, size_t * len,
 
   if (pendent)
     {
-      err = op (dev, data, offset, 1, &actual);
+      err = config_op (e, offset, 1, data, read);
       if (err)
 	return err;
 
@@ -81,13 +93,13 @@ config_block_op (struct pci_device *dev, off_t offset, size_t * len,
 
 /* Read or write from/to the config file */
 error_t
-io_config_file (struct pci_device * dev, off_t offset, size_t * len,
-		void *data, pci_io_op_t op)
+io_config_file (struct pcifs_dirent * e, off_t offset, size_t * len,
+		void *data, int read)
 {
   error_t err;
 
   /* This should never happen */
-  assert_backtrace (dev != 0);
+  assert_backtrace (e->device != 0);
 
   /* Don't exceed the config space size */
   if (offset > PCI_CONFIG_SIZE)
@@ -96,7 +108,7 @@ io_config_file (struct pci_device * dev, off_t offset, size_t * len,
     *len = PCI_CONFIG_SIZE - offset;
 
   pthread_mutex_lock (&fs->pci_conf_lock);
-  err = config_block_op (dev, offset, len, data, op);
+  err = config_block_op (e, offset, len, data, read);
   pthread_mutex_unlock (&fs->pci_conf_lock);
 
   return err;
