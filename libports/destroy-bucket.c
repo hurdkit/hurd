@@ -24,7 +24,8 @@ ports_destroy_bucket (struct port_bucket *bucket)
 {
   assert_backtrace (bucket->htable.nr_items == 0);
   assert_backtrace (bucket->threadpool.old_threads == 0
-                    && bucket->threadpool.young_threads == 0);
+                    && bucket->threadpool.young_threads == 0
+                    && bucket->threadpool.serving_threads == 0);
 
   mach_port_deallocate (mach_task_self (), bucket->portset);
   ports_port_deref (bucket->notify_port);

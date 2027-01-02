@@ -135,7 +135,8 @@ ports_manage_port_operations_multithread (struct port_bucket *bucket,
 
   int
   internal_demuxer (mach_msg_header_t *inp,
-		    mach_msg_header_t *outheadp)
+		    mach_msg_header_t *outheadp,
+		    struct ports_thread *thread)
     {
       int status;
       struct port_info *pi;
@@ -229,6 +230,8 @@ ports_manage_port_operations_multithread (struct port_bucket *bucket,
       if (pi)
 	_ports_count_message (pi);
 
+      _ports_thread_serving (&bucket->threadpool, thread);
+
       if (pi)
 	{
 	  error_t err = ports_begin_rpc (pi, inp->msgh_id, &link);
@@ -289,8 +292,8 @@ ports_manage_port_operations_multithread (struct port_bucket *bucket,
       int synchronized_demuxer (mach_msg_header_t *inp,
 				mach_msg_header_t *outheadp)
       {
-	int r = internal_demuxer (inp, outheadp);
-	_ports_thread_quiescent (&bucket->threadpool, &thread);
+	int r = internal_demuxer (inp, outheadp, &thread);
+	_ports_thread_served (&bucket->threadpool, &thread);
 	return r;
       }
 

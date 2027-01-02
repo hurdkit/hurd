@@ -51,6 +51,7 @@ _ports_threadpool_init (struct ports_threadpool *pool)
 {
   pthread_spin_init (&pool->lock, PTHREAD_PROCESS_PRIVATE);
   pool->color = COLOR_BLACK;
+  pool->serving_threads = 0;
   pool->old_threads = 0;
   pool->old_objects = NULL;
   pool->young_threads = 0;
@@ -68,6 +69,34 @@ flip_generations (struct ports_threadpool *pool)
   pool->young_threads = 0;
   pool->young_objects = NULL;
   pool->color = flip_color (pool->color);
+}
+
+/* If no old thread is left, turn all young objects and threads into old ones
+   and return the objects which were old, for drop_list.  */
+static inline struct pi_list *
+end_generation (struct ports_threadpool *pool)
+{
+  struct pi_list *free_list = NULL;
+
+  if (pool->old_threads == 0)
+    {
+      free_list = pool->old_objects;
+      pool->old_objects = NULL;
+      flip_generations (pool);
+    }
+  return free_list;
+}
+
+/* Take THREAD out of its generation.  */
+static inline void
+leave_generation (struct ports_threadpool *pool, struct ports_thread *thread)
+{
+  assert_backtrace (valid_color (thread->color));
+  if (thread->color == pool->color)
+    pool->old_threads -= 1;
+  else
+    pool->young_threads -= 1;
+  thread->color = COLOR_INVALID;
 }
 
 /* Called by a thread to join a thread pool.  */
@@ -105,31 +134,10 @@ drop (struct port_info *pi, int free_only)
     }
 }
 
-/* Called by a thread that enters its quiescent period.  */
-void
-_ports_thread_quiescent (struct ports_threadpool *pool,
-			 struct ports_thread *thread)
+static void
+drop_list (struct pi_list *p)
 {
-  struct pi_list *free_list = NULL, *p;
-  assert_backtrace (valid_color (thread->color));
-
-  pthread_spin_lock (&pool->lock);
-  if (thread->color == pool->color)
-    {
-      pool->old_threads -= 1;
-      pool->young_threads += 1;
-      thread->color = flip_color (thread->color);
-
-      if (pool->old_threads == 0)
-	{
-	  free_list = pool->old_objects;
-	  pool->old_objects = NULL;
-	  flip_generations (pool);
-	}
-    }
-  pthread_spin_unlock (&pool->lock);
-
-  for (p = free_list; p;)
+  while (p)
     {
       struct pi_list *old = p;
       p = p->next;
@@ -138,24 +146,72 @@ _ports_thread_quiescent (struct ports_threadpool *pool,
     }
 }
 
+/* Called by a thread that enters its quiescent period.  */
+void
+_ports_thread_quiescent (struct ports_threadpool *pool,
+			 struct ports_thread *thread)
+{
+  struct pi_list *free_list;
+  assert_backtrace (valid_color (thread->color));
+
+  pthread_spin_lock (&pool->lock);
+  if (thread->color == pool->color)
+    {
+      pool->old_threads -= 1;
+      pool->young_threads += 1;
+      thread->color = flip_color (thread->color);
+    }
+  free_list = end_generation (pool);
+  pthread_spin_unlock (&pool->lock);
+
+  drop_list (free_list);
+}
+
+/* Called by a thread which has looked up the payload of its message.  */
+void
+_ports_thread_serving (struct ports_threadpool *pool,
+		       struct ports_thread *thread)
+{
+  pthread_spin_lock (&pool->lock);
+  leave_generation (pool, thread);
+  pool->serving_threads += 1;
+  /* If this was the last old thread, the old objects are left to the next
+     thread which has served its request, or has waited for one in vain.  This
+     request need not wait for their clean routines.  */
+  pthread_spin_unlock (&pool->lock);
+}
+
+/* Called by a thread which has served a request, before it receives again.  */
+void
+_ports_thread_served (struct ports_threadpool *pool,
+		      struct ports_thread *thread)
+{
+  struct pi_list *free_list;
+  assert_backtrace (! valid_color (thread->color));
+
+  pthread_spin_lock (&pool->lock);
+  pool->serving_threads -= 1;
+  free_list = end_generation (pool);
+  thread->color = flip_color (pool->color);
+  pool->young_threads += 1;
+  pthread_spin_unlock (&pool->lock);
+
+  drop_list (free_list);
+}
+
 /* Called by a thread to leave a thread pool.  */
 void
 _ports_thread_offline (struct ports_threadpool *pool,
 		       struct ports_thread *thread)
 {
-  assert_backtrace (valid_color (thread->color));
+  struct pi_list *free_list;
 
- retry:
   pthread_spin_lock (&pool->lock);
-  if (thread->color == pool->color)
-    {
-      pthread_spin_unlock (&pool->lock);
-      _ports_thread_quiescent (pool, thread);
-      goto retry;
-    }
-  thread->color = COLOR_INVALID;
-  pool->young_threads -= 1;
+  leave_generation (pool, thread);
+  free_list = end_generation (pool);
   pthread_spin_unlock (&pool->lock);
+
+  drop_list (free_list);
 }
 
 static void
@@ -172,7 +228,8 @@ defer (struct port_info *pi, int free_only)
   pl->free_only = free_only;
 
   pthread_spin_lock (&pool->lock);
-  if (pool->young_threads == 0 && pool->old_threads == 0)
+  if (pool->young_threads == 0 && pool->old_threads == 0
+      && pool->serving_threads == 0)
     {
       /* No thread of the pool can hold a message, and none would ever drop
 	 what is left here.  */
@@ -183,11 +240,8 @@ defer (struct port_info *pi, int free_only)
     }
   pl->next = pool->young_objects;
   pool->young_objects = pl;
-  if (pool->old_threads == 0)
-    {
-      assert_backtrace (pool->old_objects == NULL);
-      flip_generations (pool);
-    }
+  if (pool->old_threads == 0 && pool->old_objects == NULL)
+    flip_generations (pool);
   pthread_spin_unlock (&pool->lock);
 }
 

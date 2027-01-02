@@ -27,7 +27,10 @@
    and then makes another object of the same size.  The request must be
    answered by its own object or not at all.  A libports which holds the
    thread that receives a message with the id HELD_ID, before that thread
-   looks the port up, widens the window for this.  */
+   looks the port up, widens the window for this.
+
+   Before that, objects are dropped while a request to another one blocks.
+   They must not wait for it.  */
 
 #include <errno.h>
 #include <error.h>
@@ -42,6 +45,7 @@
 
 #define REQUEST_ID 987700
 #define HELD_ID 987701
+#define BLOCK_ID 987702
 
 #define ROUNDS 100
 #define RENEWED_ROUNDS 4
@@ -64,6 +68,9 @@ struct object
 
 static struct port_bucket *bucket;
 static struct port_class *class;
+/* 1 while a request with the id BLOCK_ID is served, which lasts until this
+   is 2.  */
+static int blocked;
 static int made;
 static int cleaned[OBJECTS];
 static int failed;
@@ -124,8 +131,16 @@ demuxer (mach_msg_header_t *in, mach_msg_header_t *out)
   mig_reply_header_t *reply = (mig_reply_header_t *) out;
   struct object *o;
 
-  if (in->msgh_id != REQUEST_ID && in->msgh_id != HELD_ID)
+  if (in->msgh_id != REQUEST_ID && in->msgh_id != HELD_ID
+      && in->msgh_id != BLOCK_ID)
     return notify (in, out);
+
+  if (in->msgh_id == BLOCK_ID)
+    {
+      __atomic_store_n (&blocked, 1, __ATOMIC_RELEASE);
+      while (__atomic_load_n (&blocked, __ATOMIC_ACQUIRE) != 2)
+	usleep (10 * 1000);
+    }
 
   o = ports_lookup_payload (bucket, in->msgh_protected_payload, class);
   if (o)
@@ -390,6 +405,56 @@ renewed (int i)
   return ok && cleaned[number - BASE];
 }
 
+/* The number of the objects from FIRST on whose clean routine has not run.  */
+static int
+unclean (int first)
+{
+  int i, n = 0;
+
+  for (i = first; i < made; i++)
+    n += ! __atomic_load_n (&cleaned[i], __ATOMIC_RELAXED);
+  return n;
+}
+
+/* Wait until the clean routines of all objects from FIRST on have run.  The
+   reference of a destroyed port is dropped when every thread of the server has
+   been idle once, which takes some seconds.  */
+static int
+wait_clean (int first)
+{
+  int waited;
+
+  for (waited = 0; unclean (first) && waited < CLEAN_LIMIT; waited += 10)
+    usleep (10 * 1000);
+  return ! unclean (first);
+}
+
+static int
+beside_blocked (void)
+{
+  struct object *o = make ();
+  int number = o->number, first = made, i, waited, ok;
+  mach_port_t port = right (o), reply = send_request (port, BLOCK_ID);
+
+  for (waited = 0; ! __atomic_load_n (&blocked, __ATOMIC_ACQUIRE)
+		   && waited < LIMIT; waited += 10)
+    usleep (10 * 1000);
+  ok = waited < LIMIT;
+  for (i = 0; i < ROUNDS; i++)
+    ok &= destroyed (i);
+  if (! wait_clean (first))
+    {
+      printf ("%d of %d clean routines have not run while a request blocks\n",
+	      unclean (first), ROUNDS);
+      ok = 0;
+    }
+  __atomic_store_n (&blocked, 2, __ATOMIC_RELEASE);
+  ok &= answer (reply) == number;
+  release (port);
+  ports_port_deref (o);
+  return ok;
+}
+
 static int
 held (void)
 {
@@ -434,7 +499,7 @@ main (void)
     { "ports_import_port", imported },
   };
   pthread_t thread;
-  int i, c, wrong, waited;
+  int i, c, wrong;
 
   setvbuf (stdout, NULL, _IOLBF, 0);
   bucket = ports_create_bucket ();
@@ -458,20 +523,13 @@ main (void)
     wrong += ! renewed (i);
   result ("a new sender before the notification about the last one", ! wrong);
 
+  result ("ports_destroy_right while a request blocks", beside_blocked ());
+
   for (wrong = 0, i = 0; i < HELD_ROUNDS; i++)
     wrong += ! held ();
   result ("a request and the end of its port at the same time", ! wrong);
 
-  /* The reference of a destroyed port is dropped when every thread of the
-     server has been idle once, which takes some seconds.  */
-  for (waited = 0; waited < CLEAN_LIMIT; waited += 10)
-    {
-      for (i = 0; i < made && cleaned[i]; i++)
-	;
-      if (i == made)
-	break;
-      usleep (10 * 1000);
-    }
+  wait_clean (0);
   usleep (200 * 1000);
   for (wrong = 0, i = 0; i < made; i++)
     wrong += cleaned[i] != 1;

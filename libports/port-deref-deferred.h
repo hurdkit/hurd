@@ -33,7 +33,12 @@ struct pi_list;
    resulting in invalid memory accesses when being interpreted as
    pointer), we delay the deallocation of those object until all
    threads running at the time of the objects destruction are done
-   with whatever they were doing and entered a quiescent period.  */
+   with whatever they were doing and entered a quiescent period.
+
+   A thread which has looked up the payload of its message has a
+   reference and will not look at the payload again.  It need not be
+   waited for, and must not be: the request can block for as long as its
+   client likes.  Such a thread is in neither generation.  */
 struct ports_threadpool
 {
   /* Access to the threadpool object is serialized by this lock.  */
@@ -42,7 +47,11 @@ struct ports_threadpool
   /* We maintain two sets of objects and threads.  Each thread and the
      threadpool itself has a color.  If a thread has the same color as
      the thread pool, it belongs to the old generation.  */
-  unsigned int color;
+  unsigned int color : 1;
+
+  /* The number of threads which serve a request.  It shares a word with
+     COLOR, so that the layout of struct port_bucket stays as it is.  */
+  unsigned int serving_threads : 31;
 
   /* The number of old threads.  When an old thread enters its
      quiescent period, it decrements OLD_THREADS and flips its color
@@ -77,6 +86,12 @@ void _ports_thread_online (struct ports_threadpool *, struct ports_thread *);
 
 /* Called by a thread that enters its quiescent period.  */
 void _ports_thread_quiescent (struct ports_threadpool *, struct ports_thread *);
+
+/* Called by a thread which has looked up the payload of its message.  */
+void _ports_thread_serving (struct ports_threadpool *, struct ports_thread *);
+
+/* Called by a thread which has served a request, before it receives again.  */
+void _ports_thread_served (struct ports_threadpool *, struct ports_thread *);
 
 /* Called by a thread to leave a thread pool.  */
 void _ports_thread_offline (struct ports_threadpool *, struct ports_thread *);
