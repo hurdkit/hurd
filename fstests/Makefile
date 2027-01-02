@@ -49,6 +49,9 @@ pagerref-LDFLAGS = -Wl,--wrap=pthread_setcancelstate \
 libpager-libsubst = ../libpager/libpager.a
 pagerref.o: memory_object_U.h
 memstore: memstore.o ../libstore/libstore.a ../libshouldbeinlibc/libshouldbeinlibc.a
+
+netgoaway: ../libnetfs/libnetfs.a ../libfshelp/libfshelp.a ../libiohelp/libiohelp.a ../libports/libports.a ../libihash/libihash.a ../libshouldbeinlibc/libshouldbeinlibc.a
+netgoaway-LDLIBS = -lpthread
 authintr: auth_requestUser.o
 authintr.o: auth_request_U.h
 trivfserr: ../libtrivfs/libtrivfs.a ../libfshelp/libfshelp.a ../libiohelp/libiohelp.a ../libports/libports.a ../libihash/libihash.a ../libshouldbeinlibc/libshouldbeinlibc.a

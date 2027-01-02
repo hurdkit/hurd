@@ -91,8 +91,20 @@ netfs_shutdown (int flags)
   if (!(flags & FSYS_GOAWAY_NOSYNC))
     {
       err = netfs_attempt_syncfs (0, flags);
-      if (err)
-        return err;
+      if (err && (flags & FSYS_GOAWAY_FORCE) == 0)
+	{
+	  /* As on the EBUSY way above: open the class for new ports and
+	     resume the RPCs inhibited above.  ports_count_class closed it to
+	     new ports, and without the resume nobody gets an answer from
+	     the file system any more.  */
+	  ports_enable_class (netfs_protid_class);
+	  ports_resume_class_rpcs (netfs_protid_class);
+	  /* As in diskfs_shutdown: a dead store's error is not "the
+	     translator has gone".  */
+	  if (err == MACH_SEND_INVALID_DEST || err == MIG_SERVER_DIED)
+	    err = EIO;
+	  return err;
+	}
     }
 
   return 0;
