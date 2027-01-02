@@ -19,6 +19,7 @@
    the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.  */
 
 #include <hurd.h>
+#include <hurd/sigpreempt.h>
 #include <elf.h>
 #include <link.h>
 #include <string.h>
@@ -236,9 +237,29 @@ fetch_thread_fpregset (thread_t thread, prfpregset_t *fpregs)
 
 extern process_t procserver;	/* crash.c */
 
+/* dump_core has finished a step; its caller sees that it gets on.  */
+#define NOTE_PROGRESS() __atomic_add_fetch (progress, 1, __ATOMIC_RELAXED)
+
+/* How much dump_core writes in one step.  */
+#define CORE_WRITE_CHUNK (4 * 1024 * 1024)
+
+/* Return how many of the SIZE bytes at DATA come before the first page which
+   cannot be read.  A file can be mapped beyond its end, for example.  */
+static size_t
+readable (const char *data, size_t size)
+{
+  size_t good = 0;
+  char byte;
+
+  while (good < size && hurd_safe_copyin (&byte, data + good, 1) == 0)
+    good += vm_page_size - (vm_address_t) (data + good) % vm_page_size;
+  return good < size ? good : size;
+}
+
 error_t
 dump_core (task_t task, file_t file, off_t corelimit,
-	   int signo, long int sigcode, int sigerror)
+	   int signo, long int sigcode, int sigerror,
+	   unsigned int *progress)
 {
   static float host_memory_size = -1.0;
   error_t err;
@@ -304,6 +325,7 @@ dump_core (task_t task, file_t file, off_t corelimit,
 	  p += wrote;
 	  offset += wrote;
 	  size -= wrote;
+	  NOTE_PROGRESS ();
 	}
       return 0;
     }
@@ -387,6 +409,7 @@ dump_core (task_t task, file_t file, off_t corelimit,
 	  goto out;
 	if (MACH_PORT_VALID (object_name))
 	  mach_port_deallocate (mach_task_self (), object_name);
+	NOTE_PROGRESS ();
 
 	if (protection == last_protection && region_address == last_region_end)
 	  /* This region is contiguous with and indistinguishable from
@@ -423,6 +446,7 @@ dump_core (task_t task, file_t file, off_t corelimit,
   err = io_write (file, (char *) &hdr, sizeof hdr, 0, &wrote);
   if (err)
     goto out;
+  NOTE_PROGRESS ();
   if (wrote < sizeof hdr)
     {
       err = EGRATUITOUS;	/* XXX */
@@ -589,6 +613,7 @@ dump_core (task_t task, file_t file, off_t corelimit,
   err = task_threads (task, &threads, &nthreads);
   if (err)
     goto out;
+  NOTE_PROGRESS ();
   for (i = 0; i < nthreads; ++i)
     {
       DEFINE_NOTE (lwpstatus_t) note;
@@ -673,34 +698,59 @@ dump_core (task_t task, file_t file, off_t corelimit,
 		char *data = (void *) copied;
 		size_t left = copy_count, wrote;
 
+		NOTE_PROGRESS ();
 		va += copy_count;
 		sz -= copy_count;
 
 		do
 		  {
-		    if (corelimit >= 0 && ofs + left > corelimit)
-		      left = corelimit - ofs;
-		    err = io_write (file, data, left, ofs, &wrote);
-		    if (err)
-		      break;
+		    size_t part = left;
+
+		    if (part > CORE_WRITE_CHUNK)
+		      part = CORE_WRITE_CHUNK;
+		    if (corelimit >= 0 && ofs + part > corelimit)
+		      part = corelimit - ofs;
+		    part = readable (data, part);
+		    if (part > 0)
+		      {
+			err = io_write (file, data, part, ofs, &wrote);
+			if (! err && wrote == 0)
+			  err = EGRATUITOUS;
+			if (err)
+			  break;
+			wrote_any = 1;
+		      }
+		    else
+		      {
+			/* Leave a hole in the file for a page we can't
+			   read.  */
+			wrote = vm_page_size - (vm_address_t) data % vm_page_size;
+			if (wrote > left)
+			  wrote = left;
+		      }
+		    NOTE_PROGRESS ();
 		    ofs += wrote;
 		    data += wrote;
 		    left -= wrote;
-		    if (ofs >= corelimit)
+		    if (corelimit >= 0 && ofs >= corelimit)
 		      break;
 		  } while (left > 0);
 
 		munmap ((void *) copied, copy_count);
 
-		if (left < copy_count)
-		  wrote_any = 1;
+		/* Without all its memory this is no core file.  */
+		if (err)
+		  goto out;
 	      }
+	    else if (err == MACH_SEND_INVALID_DEST)
+	      goto out;
 	    else
 	      {
 		/* Leave a hole in the file for pages we can't read.  */
 		va += vm_page_size;
 		sz -= vm_page_size;
 		ofs += vm_page_size;
+		NOTE_PROGRESS ();
 	      }
 	  } while (sz > 0 && (corelimit < 0 || ofs < corelimit));
 
@@ -713,6 +763,7 @@ dump_core (task_t task, file_t file, off_t corelimit,
   /* Finally, we go back and write the program headers.  */
   err = io_write (file, (char *) phdrs, (nregions + 1) * sizeof phdrs[0],
 		  sizeof hdr, &wrote);
+  NOTE_PROGRESS ();
 
  out:
   free (phdrs);

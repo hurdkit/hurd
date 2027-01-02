@@ -29,6 +29,8 @@
 #include <error.h>
 #include <argp.h>
 #include <argz.h>
+#include <errno.h>
+#include <time.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
 #include <assert-backtrace.h>
@@ -177,7 +179,8 @@ template_make_file_name (const char *template,
 /* This is defined in ../exec/elfcore.c, or we could have
    different implementations for other formats.  */
 extern error_t dump_core (task_t task, file_t file, off_t corelimit,
-			  int signo, long int sigcode, int sigerror);
+			  int signo, long int sigcode, int sigerror,
+			  unsigned int *progress);
 
 /* This data structure describes a crashing task which we have suspended.
    This is attached to a receive right we have set as the process's message
@@ -205,6 +208,95 @@ struct crasher
   };
 
 struct port_class *crasher_portclass;
+
+/* How many seconds a core dump may take for one step.  A task whose memory
+   comes from a pager of its own, or whose core file is in a file system of
+   its own, never answers while it is suspended, and the dump would wait for
+   ever.  */
+#define DUMP_IDLE_SECONDS 30
+
+struct dump_watch
+{
+  task_t task;
+  int signo;
+  int sigcode;
+  unsigned int progress;	/* Steps which dump_core has finished.  */
+
+  pthread_mutex_t lock;		/* Protects what follows.  */
+  pthread_cond_t wakeup;
+  int finished;			/* dump_core has returned.  */
+  int gave_up;			/* The task has been ended.  */
+};
+
+/* Look at the progress of a core dump every DUMP_IDLE_SECONDS.  If there was
+   none, end the task, so that everybody who waits for it goes on.  */
+static void *
+dump_watch (void *arg)
+{
+  struct dump_watch *w = arg;
+  unsigned int now, last = 0;
+  struct timespec next;
+  process_t user_proc;
+
+  clock_gettime (CLOCK_MONOTONIC, &next);
+  pthread_mutex_lock (&w->lock);
+  while (! w->finished && ! w->gave_up)
+    {
+      next.tv_sec += DUMP_IDLE_SECONDS;
+      while (! w->finished
+	     && pthread_cond_clockwait (&w->wakeup, &w->lock,
+					CLOCK_MONOTONIC, &next) != ETIMEDOUT)
+	;
+      now = __atomic_load_n (&w->progress, __ATOMIC_RELAXED);
+      w->gave_up = ! w->finished && now == last;
+      last = now;
+    }
+  pthread_mutex_unlock (&w->lock);
+
+  if (w->gave_up)
+    {
+      /* As crash_kill does: first say what it died from.  */
+      if (! proc_task2proc (procserver, w->task, &user_proc))
+	{
+	  proc_mark_exit (user_proc, W_EXITCODE (0, w->signo), w->sigcode);
+	  mach_port_deallocate (mach_task_self (), user_proc);
+	}
+      task_terminate (w->task);
+    }
+  return NULL;
+}
+
+/* Run dump_core for the suspended TASK.  Set *GAVE_UP if the dump did not get
+   on and the task was ended.  */
+static error_t
+dump_task (task_t task, file_t file, off_t corelimit,
+	   int signo, long int sigcode, int sigerror, int *gave_up)
+{
+  struct dump_watch w =
+    {
+      .task = task, .signo = signo, .sigcode = sigcode,
+      .lock = PTHREAD_MUTEX_INITIALIZER, .wakeup = PTHREAD_COND_INITIALIZER
+    };
+  pthread_t watcher;
+  error_t err;
+
+  *gave_up = 0;
+  err = pthread_create (&watcher, NULL, dump_watch, &w);
+  if (err)
+    return err;
+
+  err = dump_core (task, file, corelimit, signo, sigcode, sigerror,
+		   &w.progress);
+
+  pthread_mutex_lock (&w.lock);
+  w.finished = 1;
+  pthread_cond_signal (&w.wakeup);
+  pthread_mutex_unlock (&w.lock);
+  pthread_join (watcher, NULL);
+
+  *gave_up = w.gave_up;
+  return err;
+}
 
 /* If the process referred to by proc port USERPROC is not orphaned,
    then send SIGTSTP to all the other members of its pgrp.  */
@@ -370,10 +462,12 @@ S_crash_dump_task (mach_port_t port,
 	  else
 	    pthread_mutex_unlock (&corefile_template_lock);
 
-	  err = dump_core (task, sink,
+	  int gave_up;
+	  err = dump_task (task, sink,
 			   (off_t) -1,	/* XXX should get core limit in RPC */
-			   signo, sigcode, sigerror);
-	  task_resume (task);
+			   signo, sigcode, sigerror, &gave_up);
+	  if (! gave_up)
+	    task_resume (task);
 
 	  if (sink != core_file)
 	    {
@@ -543,14 +637,17 @@ dead_crasher (void *ptr)
     {
       /* C->proc was cleared in S_msg_sig_post as a marker that
 	 this crasher should get a core dump when we clean him up.  */
-      error_t err = dump_core (c->task, c->core_file, c->core_limit,
-			       c->signo, c->sigcode, c->sigerror);
+      int gave_up;
+      error_t err = dump_task (c->task, c->core_file, c->core_limit,
+			       c->signo, c->sigcode, c->sigerror, &gave_up);
       /* Now reply to the crasher's original RPC which started this whole
          party.  He should now report his own death (with core dump iff ERR
          reports successful dumping) to his proc server.  */
       crash_dump_task_reply (c->reply_port, c->reply_type, err);
-      /* Resume the task so it can receive our reply and die happily.  */
-      task_resume (c->task);
+      /* Resume the task so it can receive our reply and die happily, unless
+         the dump gave up and ended it.  */
+      if (! gave_up)
+	task_resume (c->task);
     }
 
   /* Deallocate the other saved ports.  */
