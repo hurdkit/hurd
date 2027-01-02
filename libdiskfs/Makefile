@@ -40,6 +40,7 @@ IFSOCKSRCS=ifsock.c
 OTHERSRCS = conch-fetch.c conch-set.c dir-clear.c dir-init.c dir-renamed.c \
 	extern-inline.c \
 	node-create.c node-drop.c node-make.c node-rdwr.c node-update.c \
+	read-symlink.c \
 	node-nref.c node-nput.c node-nrele.c node-lastref.c node-nrefl.c \
 	node-nputl.c node-nrelel.c node-cache.c \
 	peropen-make.c peropen-rele.c protid-make.c protid-rele.c \
