@@ -130,6 +130,7 @@ sock_create (struct pipe_class *pipe_class, mode_t mode, struct sock **sock)
   new->addr = NULL;
   new->uid = getuid ();
   new->gid = getgid ();
+  new->listener = new->peer = UNKNOWN_CRED;
   new->owner = 0;
   memset (&new->change_time, 0, sizeof (new->change_time));
   pthread_mutex_init (&new->lock, NULL);
@@ -175,8 +176,11 @@ sock_clone (struct sock *template, struct sock **sock)
   /* Copy some properties from TEMPLATE.  Clear O_NONBLOCK because the socket
      returned by 'accept' must not inherit O_NONBLOCK from the parent
      socket.  */
+  pthread_mutex_lock (&template->lock);
+  (*sock)->listener = template->listener;
   (*sock)->flags =
     template->flags & ~(PFLOCAL_SOCK_CONNECTED | PFLOCAL_SOCK_NONBLOCK);
+  pthread_mutex_unlock (&template->lock);
 
   return 0;
 }
@@ -194,6 +198,7 @@ sock_user_clean (void *vuser)
   struct connq *listen_queue = NULL;
 
   pthread_mutex_lock (&sock->lock);
+  pthread_mutex_destroy (&user->cred_lock);
   if (--sock->users == 0)
     listen_queue = sock->listen_queue;
   pthread_mutex_unlock (&sock->lock);
@@ -215,9 +220,8 @@ sock_user_clean (void *vuser)
   sock_deref (sock);
 }
 
-/* Return a new user port on SOCK in PORT.  */
 error_t
-sock_create_port (struct sock *sock, mach_port_t *port)
+sock_create_user (struct sock *sock, struct sock_user **result)
 {
   struct sock_user *user;
   error_t err =
@@ -236,9 +240,21 @@ sock_create_port (struct sock *sock, mach_port_t *port)
 
   user->sock = sock;
 
-  *port = ports_get_right (user);
-  ports_port_deref (user);	/* We only want one ref, for the send right. */
+  pthread_mutex_init (&user->cred_lock, NULL);
+  user->cred = UNKNOWN_CRED;
+  *result = user;
+  return 0;
+}
 
+error_t
+sock_create_port (struct sock *sock, struct sock_user *from, mach_port_t *port)
+{
+  struct sock_user *user;
+  error_t err = sock_create_user (sock, &user);
+  if (err)
+    return err;
+  user->cred = sock_cred (from);
+  *port = sock_user_right (user);
   return 0;
 }
 
@@ -434,7 +450,8 @@ sock_get_addr (struct sock *sock, struct addr **addr)
 
 /* Connect SOCK1 and SOCK2.  */
 error_t
-sock_connect (struct sock *sock1, struct sock *sock2)
+sock_connect (struct sock *sock1, struct sock *sock2,
+	      struct sock_user *user1, struct sock_user *user2)
 {
   error_t err = 0;
   /* In the case of a connectionless protocol, an already-connected socket may
@@ -482,6 +499,15 @@ sock_connect (struct sock *sock1, struct sock *sock2)
     {
       old_sock1_write_pipe = sock1->write_pipe;
 
+      /* Both sockets are locked and the server end has not yet been
+	 queued.  A plain datagram connect only changes the destination.
+	 For a datagram pair each call sets its own end.  */
+      if (user1)
+	{
+	  sock1->peer = user2 ? sock_cred (user2) : sock2->listener;
+	  if (!(sock1->pipe_class->flags & PIPE_CLASS_CONNECTIONLESS))
+	    sock2->peer = sock_cred (user1);
+	}
       /* Always make the forward connection.  */
       connect (sock1, sock2);
 

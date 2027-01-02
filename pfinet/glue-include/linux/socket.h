@@ -55,7 +55,15 @@
 #define SO_PRIORITY 12
 
 #define	SO_PASSCRED 190
-#define	SO_PEERCRED 191
+#ifndef SO_PEERCRED
+/* The C library does not define it yet.  */
+# define SO_PEERCRED 191
+struct ucred {
+  pid_t pid;
+  uid_t uid;
+  gid_t gid;
+};
+#endif
 #define	SO_BSDCOMPAT 192
 
 /* Maximum queue length specifiable by listen.  */
@@ -132,12 +140,6 @@ put_cmsg(struct msghdr * msg, int level, int type, int len, void *data)
 #define UIO_MAXIOV 4		/* 1 would do */
 #endif
 
-
-struct ucred {
-  pid_t pid;
-  uid_t uid;
-  gid_t gid;
-};
 
 int		/* Does not modify IOV.  */
 memcpy_fromiovecend (unsigned char *kdata, struct iovec *iov,

@@ -72,15 +72,19 @@ S_socket_create (trivfs_protid_t pf,
   err = sock_create (pipe_class, mode, &sock);
   if (!err)
     {
-      err = sock_create_port (sock, port);
+      struct sock_user *user;
+      err = sock_create_user (sock, &user);
       if (err)
-	sock_free (sock);
-      else
-	*port_type = MACH_MSG_TYPE_MAKE_SEND;
-    }
-
-  if (!err)
-    {
+	{
+	  sock_free (sock);
+	  return err;
+	}
+      if (pf->user->uids->num)
+	user->cred.uid = pf->user->uids->ids[0];
+      if (pf->user->gids->num)
+	user->cred.gid = pf->user->gids->ids[0];
+      *port = sock_user_right (user);
+      *port_type = MACH_MSG_TYPE_MAKE_SEND;
       if (pf->user->uids->num > 0)
 	sock->uid = pf->user->uids->ids[0];
       if (pf->user->gids->num > 0)

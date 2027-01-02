@@ -19,6 +19,7 @@
    Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA. */
 
 #include <sys/socket.h>
+#include <string.h>
 
 #include <hurd/pipe.h>
 
@@ -46,9 +47,9 @@ S_socket_connect2 (struct sock_user *user1, struct sock_user *user2)
   if (!user1 || !user2)
     return EOPNOTSUPP;
 
-  err = sock_connect (user1->sock, user2->sock);
+  err = sock_connect (user1->sock, user2->sock, user1, user2);
   if (!err && user1->sock->pipe_class->flags & PIPE_CLASS_CONNECTIONLESS)
-    err = sock_connect (user2->sock, user1->sock);
+    err = sock_connect (user2->sock, user1->sock, user2, user1);
 
   /* Since USER2 isn't in the receiver position in the rpc, we get a send
      right for it (although we only use the receive right with the same
@@ -62,12 +63,18 @@ S_socket_connect2 (struct sock_user *user1, struct sock_user *user2)
 
 /* Make sure we have a queue to listen on.  */
 static error_t
-ensure_connq (struct sock *sock)
+ensure_connq (struct sock *sock, struct sock_user *listener)
 {
   error_t err = 0;
   pthread_mutex_lock (&sock->lock);
   if (!sock->listen_queue)
     err = connq_create (&sock->listen_queue);
+  if (!err && listener)
+    {
+      sock->listener = sock_cred (listener);
+      if (!(sock->flags & PFLOCAL_SOCK_CONNECTED))
+	sock->peer = sock->listener;
+    }
   pthread_mutex_unlock (&sock->lock);
   return err;
 }
@@ -81,7 +88,7 @@ S_socket_listen (struct sock_user *user, int queue_limit)
     return EOPNOTSUPP;
   if (queue_limit < 0)
     return EINVAL;
-  err = ensure_connq (user->sock);
+  err = ensure_connq (user->sock, user);
   if (!err)
     err = connq_set_length (user->sock->listen_queue, queue_limit);
   return err;
@@ -107,12 +114,14 @@ S_socket_connect (struct sock_user *user, struct addr *addr)
   else if (!err)
     {
       struct sock *sock = user->sock;
+      pthread_mutex_lock (&peer->lock);
       struct connq *cq = peer->listen_queue;
+      pthread_mutex_unlock (&peer->lock);
 
       if (sock->pipe_class->flags & PIPE_CLASS_CONNECTIONLESS)
 	/* For connectionless protocols, connect() just sets where writes
 	   will go, so the destination need not be doing an accept.  */
-	err = sock_connect (sock, peer);
+	err = sock_connect (sock, peer, NULL, NULL);
       else if (cq)
 	/* For connection-oriented protocols, only connect with sockets that
            are actually listening.  */
@@ -144,7 +153,7 @@ S_socket_connect (struct sock_user *user, struct addr *addr)
 		  err = sock_clone (peer, &server);
 		  if (!err)
 		    {
-		      err = sock_connect (sock, server);
+		      err = sock_connect (sock, server, user, NULL);
 		      if (!err)
 			{
 			  /* Keep the ref of on the peer for the connection
@@ -220,7 +229,7 @@ S_socket_accept (struct sock_user *user,
 
   sock = user->sock;
 
-  err = ensure_connq (sock);
+  err = ensure_connq (sock, NULL);
   if (!err)
     {
       struct timespec noblock = {0, 0};
@@ -246,7 +255,7 @@ S_socket_accept (struct sock_user *user,
 	         to look symmetric).  On setup failure neither transfer
 	         happened (or only a port ref), so shutdown + deref both. */
 	  *port_type = MACH_MSG_TYPE_MAKE_SEND;
-	  err = sock_create_port (peer_sock, port);
+	  err = sock_create_port (peer_sock, user, port);
 	  if (!err)
 	    err = sock_get_addr (peer_sock, &peer_addr);
 	  if (!err)
@@ -528,6 +537,11 @@ S_socket_getopt (struct sock_user *user,
     case SOL_SOCKET:
       switch (opt)
 	{
+	case SO_PEERCRED:
+	  if (*value_len > sizeof sock->peer)
+	    *value_len = sizeof sock->peer;
+	  memcpy (*value, &sock->peer, *value_len);
+	  break;
 	case SO_TYPE:
 	  if (*value_len < sizeof (int))
 	    {

@@ -167,7 +167,7 @@ S_io_duplicate (struct sock_user *user,
   if (!user)
     return EOPNOTSUPP;
 
-  err = sock_create_port (user->sock, new_port);
+  err = sock_create_port (user->sock, user, new_port);
   if (! err)
     *new_port_type = MACH_MSG_TYPE_MAKE_SEND;
 
@@ -477,6 +477,7 @@ S_io_reauthenticate (struct sock_user *user, mach_port_t rendezvous)
   error_t err;
   mach_port_t auth_server;
   mach_port_t new_user_port;
+  struct sock_user *new_user;
   uid_t uids_buf[NIDS], aux_uids_buf[NIDS];
   uid_t *uids = uids_buf, *aux_uids = aux_uids_buf;
   gid_t gids_buf[NIDS], aux_gids_buf[NIDS];
@@ -488,11 +489,13 @@ S_io_reauthenticate (struct sock_user *user, mach_port_t rendezvous)
     return EOPNOTSUPP;
 
   do
-    err = sock_create_port (user->sock, &new_user_port);
+    err = sock_create_user (user->sock, &new_user);
   while (err == EINTR);
   if (err)
     return err;
 
+  new_user_port = ports_get_right (new_user);
+  pthread_mutex_lock (&new_user->cred_lock);
   auth_server = getauth ();
   err = mach_port_insert_right (mach_task_self (), new_user_port,
 				new_user_port, MACH_MSG_TYPE_MAKE_SEND);
@@ -506,12 +509,21 @@ S_io_reauthenticate (struct sock_user *user, mach_port_t rendezvous)
 				&gids, &num_gids, &aux_gids, &num_aux_gids);
   while (err == EINTR);
   if (!err)
+    {
+      if (num_uids)
+	new_user->cred.uid = uids[0];
+      if (num_gids)
+	new_user->cred.gid = gids[0];
+    }
+  pthread_mutex_unlock (&new_user->cred_lock);
+  ports_port_deref (new_user);
+  if (!err)
     /* The message loop releases the rights of a request which failed.  */
     mach_port_deallocate (mach_task_self (), rendezvous);
   mach_port_deallocate (mach_task_self (), auth_server);
   mach_port_deallocate (mach_task_self (), new_user_port);
 
-  /* Throw away the ids we went through all that trouble to get... */
+  /* Release any out-of-line arrays.  */
 #define TRASH_IDS(ids, buf, num) \
   if (buf != ids) \
     munmap (ids, num * sizeof (uid_t));
@@ -533,8 +545,20 @@ S_io_restrict_auth (struct sock_user *user,
 {
   if (!user)
     return EOPNOTSUPP;
+  struct sock_user *restricted;
+  error_t err = sock_create_user (user->sock, &restricted);
+  if (err)
+    return err;
+  /* A restriction can discard an ID, but only root can choose another.
+     In particular, sendmsg passes no IDs for a descriptor in transit.  */
+  struct ucred old = sock_cred (user);
+  if (num_uids && (old.uid == 0 || old.uid == uids[0]))
+    restricted->cred.uid = uids[0];
+  if (num_gids && (old.uid == 0 || old.gid == gids[0]))
+    restricted->cred.gid = gids[0];
   *new_port_type = MACH_MSG_TYPE_MAKE_SEND;
-  return sock_create_port (user->sock, new_port);
+  *new_port = sock_user_right (restricted);
+  return 0;
 }
 
 kern_return_t

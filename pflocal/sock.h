@@ -25,8 +25,20 @@
 #include <pthread.h>		/* For mutexes */
 #include <sys/mman.h>
 #include <sys/types.h>
+#include <sys/socket.h>
 
 #include <hurd/ports.h>
+
+#ifndef SO_PEERCRED
+/* The C library does not define it yet.  */
+# define SO_PEERCRED 0x1022
+struct ucred
+{
+  pid_t pid;
+  uid_t uid;
+  gid_t gid;
+};
+#endif
 
 struct pipe;
 struct pipe_class;
@@ -36,7 +48,23 @@ struct sock_user
 {
   struct port_info pi;
   struct sock *sock;
+  pthread_mutex_t cred_lock;
+  struct ucred cred;
 };
+
+/* Of a peer which is not known.  */
+#define UNKNOWN_CRED ((struct ucred) { 0, -1, -1 })
+
+/* The auth server can hand out the new right before the thread doing
+   io_reauthenticate has installed the IDs from its reply.  */
+static inline struct ucred
+sock_cred (struct sock_user *user)
+{
+  pthread_mutex_lock (&user->cred_lock);
+  struct ucred cred = user->cred;
+  pthread_mutex_unlock (&user->cred_lock);
+  return cred;
+}
 
 /* An endpoint for a possible I/O stream.  */
 struct sock
@@ -87,6 +115,10 @@ struct sock
   /* Effective identity of the creator of the socket */
   uid_t uid;
   gid_t gid;
+  /* Protected by lock.  A listener can change without affecting peers
+     of connections already queued for accept.  */
+  struct ucred listener;
+  struct ucred peer;
 
   /* This stores the signaling owner of the socket */
   pid_t owner;
@@ -110,7 +142,8 @@ error_t sock_acquire_read_pipe (struct sock *sock, struct pipe **pipe);
 error_t sock_acquire_write_pipe (struct sock *sock, struct pipe **pipe);
 
 /* Connect together the previously unconnected sockets SOCK1 and SOCK2.  */
-error_t sock_connect (struct sock *sock1, struct sock *sock2);
+error_t sock_connect (struct sock *sock1, struct sock *sock2,
+		      struct sock_user *user1, struct sock_user *user2);
 
 /* Return a new socket with the given pipe class in SOCK.  */
 error_t sock_create (struct pipe_class *pipe_class, mode_t mode,
@@ -162,8 +195,20 @@ sock_deref (struct sock *sock)
 /* Return a new socket just like TEMPLATE in SOCK.  */
 error_t sock_clone (struct sock *template, struct sock **sock);
 
-/* Return a new user port on SOCK in PORT.  */
-error_t sock_create_port (struct sock *sock, mach_port_t *port);
+/* Return a new port with a reference held until its identity is ready.  */
+error_t sock_create_user (struct sock *sock, struct sock_user **result);
+
+static inline mach_port_t
+sock_user_right (struct sock_user *user)
+{
+  mach_port_t port = ports_get_right (user);
+  ports_port_deref (user);
+  return port;
+}
+
+/* Make a new port with the same identity as FROM.  */
+error_t sock_create_port (struct sock *sock, struct sock_user *from,
+			  mach_port_t *port);
 
 /* Returns SOCK's address in ADDR, with an additional reference added.  If
    SOCK doesn't currently have an address, one is fabricated first.  */
