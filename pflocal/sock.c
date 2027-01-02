@@ -45,8 +45,9 @@ sock_acquire_read_pipe (struct sock *sock, struct pipe **pipe)
   *pipe = sock->read_pipe;
   if (*pipe != NULL)
     /* SOCK may have a read pipe even before it's connected, so make
-       sure it really is.  */
-    if (   !(sock->pipe_class->flags & PIPE_CLASS_CONNECTIONLESS)
+       sure it really is, or was until its read half was shut down.  */
+    if (   !(sock->flags & PFLOCAL_SOCK_SHUTDOWN_READ)
+	&& !(sock->pipe_class->flags & PIPE_CLASS_CONNECTIONLESS)
 	&& !(sock->flags & PFLOCAL_SOCK_CONNECTED))
       err = ENOTCONN;
     else
@@ -143,6 +144,9 @@ void
 sock_free (struct sock *sock)
 {
   sock_shutdown (sock, PFLOCAL_SOCK_SHUTDOWN_READ | PFLOCAL_SOCK_SHUTDOWN_WRITE);
+  /* sock_shutdown leaves the read pipe to SOCK.  */
+  if (sock->read_pipe)
+    pipe_remove_reader (sock->read_pipe);
   if (sock->id != MACH_PORT_NULL)
     mach_port_destroy (mach_task_self (), sock->id);
   if (sock->listen_queue)
@@ -509,6 +513,40 @@ sock_connect (struct sock *sock1, struct sock *sock2)
 
 /* ---------------------------------------------------------------- */
 
+/* Let PIPE refuse writers from now on, while what is in it can still be
+   read, and wake everybody who waits for it.  The loop for the threads in
+   pipe_pair_select is that of libpipe's pipe_select_cond_broadcast, which
+   is not exported.  The lock of PIPE keeps their entries, which are on
+   their stacks.  */
+static void
+pipe_shut_read (struct pipe *pipe)
+{
+  struct pipe_select_cond *cond;
+
+  pthread_mutex_lock (&pipe->lock);
+  pipe->flags |= PIPE_BROKEN;
+  pthread_cond_broadcast (&pipe->pending_reads);
+  pthread_cond_broadcast (&pipe->pending_read_selects);
+  pthread_cond_broadcast (&pipe->pending_writes);
+  pthread_cond_broadcast (&pipe->pending_write_selects);
+  cond = pipe->pending_selects;
+  if (cond != NULL)
+    {
+      struct pipe_select_cond *start = cond;
+      do
+	{
+	  struct pipe_select_waiter *waiter = cond->waiter;
+	  pthread_mutex_lock (&waiter->lock);
+	  waiter->woken = 1;
+	  pthread_cond_signal (&waiter->cond);
+	  pthread_mutex_unlock (&waiter->lock);
+	  cond = cond->next;
+	}
+      while (cond != start);
+    }
+  pthread_mutex_unlock (&pipe->lock);
+}
+
 /* Shutdown either the read or write halves of SOCK, depending on whether the
    PFLOCAL_SOCK_SHUTDOWN_READ or PFLOCAL_SOCK_SHUTDOWN_WRITE flags are set in FLAGS.  */
 void
@@ -525,9 +563,9 @@ sock_shutdown (struct sock *sock, unsigned flags)
 
   if (flags & PFLOCAL_SOCK_SHUTDOWN_READ && !(old_flags & PFLOCAL_SOCK_SHUTDOWN_READ))
     {
-      /* Shutdown the read half.  */
+      /* Shutdown the read half.  SOCK keeps the pipe, for what has
+	 arrived.  */
       read_pipe = sock->read_pipe;
-      sock->read_pipe = NULL;
     }
   if (flags & PFLOCAL_SOCK_SHUTDOWN_WRITE && !(old_flags & PFLOCAL_SOCK_SHUTDOWN_WRITE))
     {
@@ -542,7 +580,7 @@ sock_shutdown (struct sock *sock, unsigned flags)
   pthread_mutex_unlock (&sock->lock);
 
   if (read_pipe)
-    pipe_remove_reader (read_pipe);
+    pipe_shut_read (read_pipe);
   if (write_pipe)
     pipe_remove_writer (write_pipe);
 }
