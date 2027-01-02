@@ -280,6 +280,11 @@ struct fat_fs_info
    after checking for it.  */
 #define FAT_DIR_NAME_REPLACE_DELETED '\x05'
 
+/* Bits of the reserved byte of a directory entry: the name is to be
+   shown in lower case.  Windows and Linux write them.  */
+#define FAT_DIR_RESERVED_LOWER_BASE 0x08
+#define FAT_DIR_RESERVED_LOWER_EXT  0x10
+
 #define FAT_DIR_NAME_DOT	".          "
 #define FAT_DIR_NAME_DOTDOT	"..         "
 
@@ -321,7 +326,7 @@ void fat_read_sblock (void);
 void fat_to_epoch (unsigned char *, unsigned char *, struct timespec *);
 void fat_from_epoch (unsigned char *, unsigned char *, time_t *);
 error_t fat_getcluster (struct node *, cluster_t, int, cluster_t *);
-void fat_truncate_node (struct node *, cluster_t);
+error_t fat_truncate_node (struct node *, cluster_t);
 error_t fat_extend_chain (struct node *, cluster_t, int);
 int fat_get_freespace (void);
 

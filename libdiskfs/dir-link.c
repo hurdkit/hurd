@@ -112,7 +112,7 @@ try_link (struct protid *dircred,
   pthread_mutex_lock (&np->lock);
 
   /* Increment link count */
-  if (np->dn_stat.st_nlink == diskfs_link_max - 1)
+  if (np->dn_stat.st_nlink >= diskfs_link_max)
     {
       diskfs_drop_dirstat (dnp, ds);
       pthread_mutex_unlock (&np->lock);

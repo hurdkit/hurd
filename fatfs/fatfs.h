@@ -61,6 +61,12 @@ struct disknode
   cluster_t length_of_chain;
   int chain_complete;
 
+  /* Up to here the clusters hold data of this file.  What they have behind
+     that, up to the allocated size, was never written for it and reads as
+     zeros.  Hold ALLOC_LOCK for writing to change this, or be the thread
+     that handles this pager's requests and hold it for reading.  */
+  loff_t valid_size;
+
   /* This file's pager.  */
   struct pager *pager;
 
@@ -125,11 +131,17 @@ error_t inhibit_fat_pager (void);
 void resume_fat_pager (void);
 
 void flush_node_pager (struct node *node);
+void cut_node_pager (struct node *node, loff_t length);
 
 void write_all_disknodes (void);
 
 error_t fat_get_next_cluster (cluster_t cluster, cluster_t *next_cluster);
-void fat_to_unix_filename (const char *, char *);
+void fat_read_fs_info (void);
+void fat_write_fs_info (void);
+int fat_count_subdirs (struct node *np);
+error_t fat_from_unix_filename (char *fn, const char *un, int ul,
+				unsigned char *reserved);
+void fat_to_unix_filename (const char *, unsigned char, char *);
 
 error_t diskfs_cached_lookup_in_dirbuf (int cache_id, struct node **npp,
 					vm_address_t buf);

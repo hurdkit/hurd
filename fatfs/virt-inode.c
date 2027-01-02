@@ -30,15 +30,17 @@
 #include <pthread.h>
 #include "virt-inode.h"
 
-/* Each virtual inode contains the UNIQUE key it belongs to,
-   which must not be zero.  */
-
-vi_key_t vi_zero_key = {0, 0};
-
+/* Each virtual inode has one or two keys: its place in a directory,
+   and, while a rename is under way, a second place (the new name is
+   entered before the old name is removed; the link count is 2 then).
+   Both keys must not be zero.  A zero second key is none.  */
 struct v_inode
 {
   vi_key_t key;
+  vi_key_t key2;
 };
+
+vi_key_t vi_zero_key = {0, 0};
 
 /* All inodes are stored in a table by their index number - 1.
    Decrementing by one is necessary because inode numbers start from 1,
@@ -67,7 +69,8 @@ _vi_new(vi_key_t key, ino_t *inode, inode_t *v_inode)
   int page = 0;
   int offset = 0;
 
-  while (table && memcmp(&vi_zero_key, &table->vi[offset].key, sizeof(vi_key_t)))
+  while (table && !(vi_key_equal (table->vi[offset].key, vi_zero_key)
+		    && vi_key_equal (table->vi[offset].key2, vi_zero_key)))
     {
       offset++;
       if (offset == TABLE_PAGE_SIZE)
@@ -82,6 +85,7 @@ _vi_new(vi_key_t key, ino_t *inode, inode_t *v_inode)
   if (table)
     {
       table->vi[offset].key = key;
+      table->vi[offset].key2 = vi_zero_key;
       /* See above for rationale of increment. */
       *inode = (page << LOG2_TABLE_PAGE_SIZE) + offset + 1;
       *v_inode = &table->vi[offset];
@@ -117,7 +121,7 @@ vi_new(vi_key_t key, ino_t *inode, inode_t *v_inode)
 {
   error_t err;
 
-  assert_backtrace (memcmp(&vi_zero_key, &key, sizeof (vi_key_t)));
+  assert_backtrace (!vi_key_equal (key, vi_zero_key));
 
   pthread_spin_lock (&inode_table_lock);
   err = _vi_new(key, inode, v_inode);
@@ -171,11 +175,13 @@ vi_rlookup(vi_key_t key, ino_t *inode, inode_t *v_inode, int create)
   int page = 0;
   int offset = 0;
 
-  assert_backtrace (memcmp(&vi_zero_key, &key, sizeof (vi_key_t)));
+  assert_backtrace (!vi_key_equal (key, vi_zero_key));
 
   pthread_spin_lock (&inode_table_lock);
 
-  while (table && memcmp(&table->vi[offset].key, &key, sizeof (vi_key_t)))
+  while (table
+	 && !vi_key_equal (table->vi[offset].key, key)
+	 && !vi_key_equal (table->vi[offset].key2, key))
     {
       offset++;
       if (offset == TABLE_PAGE_SIZE)
@@ -205,15 +211,131 @@ vi_rlookup(vi_key_t key, ino_t *inode, inode_t *v_inode, int create)
   return err;
 }
 
-/* Change the key of virtual inode V_INODE to KEY and return the old
-   key. */
-vi_key_t vi_change(inode_t v_inode, vi_key_t key)
+/* The virtual inode with number INODE, or 0; the table lock must be
+   held.  */
+static struct v_inode *
+vi_at (ino_t inode)
 {
-  vi_key_t okey = v_inode->key;
+  struct table_page *table = inode_table;
+  int page = (inode - 1) >> LOG2_TABLE_PAGE_SIZE;
+  int offset = (inode - 1) & (TABLE_PAGE_SIZE - 1);
 
-  assert_backtrace (memcmp(&vi_zero_key, &key, sizeof (vi_key_t)));
-  v_inode->key = key;
-  return okey;
+  while (table && page > 0)
+    {
+      page--;
+      table = table->next;
+    }
+  return table ? &table->vi[offset] : 0;
+}
+
+/* A node that is not entered anywhere yet has the magic key {0, 2}.  */
+static int
+vi_unplaced (vi_key_t key)
+{
+  vi_key_t unplaced = { 0, 2 };
+
+  return vi_key_equal (key, unplaced);
+}
+
+/* Put KEY into the virtual inode INODE: as its first key when it is
+   not entered anywhere yet, otherwise as its second key (a rename in
+   progress: the node has two places for a while).  */
+error_t
+vi_enter (ino_t inode, vi_key_t key, int *first)
+{
+  struct v_inode *v;
+  error_t err = 0;
+
+  assert_backtrace (!vi_key_equal (key, vi_zero_key));
+
+  pthread_spin_lock (&inode_table_lock);
+  v = vi_at (inode);
+  if (v == 0)
+    err = EINVAL;
+  else if (vi_unplaced (v->key))
+    {
+      if (!vi_key_equal (v->key2, vi_zero_key))
+	err = EINVAL;
+      else
+	{
+	  v->key = key;
+	  *first = 1;
+	}
+    }
+  else
+    {
+      if (!vi_key_equal (v->key2, vi_zero_key))
+	err = EINVAL;
+      else
+	{
+	  v->key2 = key;
+	  *first = 0;
+	}
+    }
+  pthread_spin_unlock (&inode_table_lock);
+  return err;
+}
+
+/* Take the place KEY away from the virtual inode that has it.  */
+enum vi_leave_result
+vi_leave (vi_key_t key, ino_t *inode, vi_key_t *new_key)
+{
+  struct table_page *table = inode_table;
+  int page = 0;
+  int offset = 0;
+  enum vi_leave_result result = VI_LEAVE_NONE;
+
+  *inode = 0;
+  if (new_key)
+    *new_key = vi_zero_key;
+
+  assert_backtrace (!vi_key_equal (key, vi_zero_key));
+
+  pthread_spin_lock (&inode_table_lock);
+
+  while (table)
+    {
+      struct v_inode *v = &table->vi[offset];
+
+      if (vi_key_equal (v->key, key))
+	{
+	  *inode = (page << LOG2_TABLE_PAGE_SIZE) + offset + 1;
+	  if (!vi_key_equal (v->key2, vi_zero_key))
+	    {
+	      if (new_key)
+		*new_key = v->key2;
+	      v->key = v->key2;
+	      v->key2 = vi_zero_key;
+	      result = VI_LEAVE_MOVED;
+	    }
+	  else
+	    {
+	      vi_key_t gone = { 0, 2 };
+
+	      v->key = gone;
+	      result = VI_LEAVE_GONE;
+	    }
+	  break;
+	}
+      else if (vi_key_equal (v->key2, key))
+	{
+	  *inode = (page << LOG2_TABLE_PAGE_SIZE) + offset + 1;
+	  v->key2 = vi_zero_key;
+	  result = VI_LEAVE_SECOND;
+	  break;
+	}
+
+      offset++;
+      if (offset == TABLE_PAGE_SIZE)
+	{
+	  offset = 0;
+	  page++;
+	  table = table->next;
+	}
+    }
+
+  pthread_spin_unlock (&inode_table_lock);
+  return result;
 }
 
 /* Release virtual inode V_INODE, freeing the inode number.  Return
@@ -224,6 +346,7 @@ vi_key_t vi_free(inode_t v_inode)
   pthread_spin_lock (&inode_table_lock);
   key = v_inode->key;
   v_inode->key = vi_zero_key;
+  v_inode->key2 = vi_zero_key;
   pthread_spin_unlock (&inode_table_lock);
   return key;
 }

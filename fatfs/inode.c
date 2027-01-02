@@ -51,13 +51,15 @@ diskfs_user_make_node (struct node **npp, struct lookup_context *ctx)
   if (np == NULL)
     return ENOMEM;
 
+  /* A node that is in no directory yet is not read from the disk, so
+     nothing can be left unset here.  Its memory can have been another
+     node's.  */
+  memset (&np->dn_stat, 0, sizeof np->dn_stat);
+  np->allocsize = 0;
+
   /* Format specific data for the new node.  */
   dn = np->dn;
-  dn->pager = 0;
-  dn->first = 0;
-  dn->last = 0;
-  dn->length_of_chain = 0;
-  dn->chain_complete = 0;
+  memset (dn, 0, sizeof *dn);
   dn->chain_extension_lock = PTHREAD_SPINLOCK_INITIALIZER;
   pthread_rwlock_init (&dn->alloc_lock, NULL);
   pthread_rwlock_init (&dn->dirent_lock, NULL);
@@ -124,6 +126,62 @@ void
 diskfs_new_hardrefs (struct node *np)
 {
   allow_pager_softrefs (np);
+}
+
+/* Count the directory entries of NP that name directories (the
+   entries for "." and ".." among them, for the root two more).  This
+   is the link count of a directory on FAT, as Linux counts it in
+   fat_subdirs.  NP's size and cluster chain must be set, and no lock
+   that its pager needs may be held.  Entries that cannot be read are not
+   counted.  */
+int
+fat_count_subdirs (struct node *np)
+{
+  memory_object_t memobj;
+  vm_address_t buf = 0;
+  vm_size_t buflen;
+  vm_offset_t off;
+  int count = 0;
+  int last = 0;
+  error_t err;
+
+  if (np->dn_stat.st_size == 0)
+    return 0;
+
+  memobj = diskfs_get_filemap (np, VM_PROT_READ);
+  if (memobj == MACH_PORT_NULL)
+    return 0;
+
+  buflen = round_page (np->dn_stat.st_size);
+  err = vm_map (mach_task_self (), &buf, buflen, 0, 1, memobj, 0, 0,
+		VM_PROT_READ, VM_PROT_READ, 0);
+  mach_port_deallocate (mach_task_self (), memobj);
+  if (err)
+    return 0;
+
+  for (off = 0; !last && off < np->dn_stat.st_size; off += bytes_per_sector)
+    {
+      struct dirrect entries[bytes_per_sector / FAT_DIR_REC_LEN];
+      int i;
+
+      /* Reading the directory from the disk can fail.  */
+      if (hurd_safe_copyin (entries, (void *) (buf + off), sizeof entries))
+	break;
+
+      for (i = 0; i < bytes_per_sector / FAT_DIR_REC_LEN; i++)
+	if ((char) entries[i].name[0] == FAT_DIR_NAME_LAST)
+	  {
+	    last = 1;
+	    break;
+	  }
+	else if ((char) entries[i].name[0] != FAT_DIR_NAME_DELETED
+		 && !(entries[i].attribute & FAT_DIR_ATTR_LABEL)
+		 && (entries[i].attribute & FAT_DIR_ATTR_DIR))
+	  count++;
+    }
+
+  munmap ((caddr_t) buf, buflen);
+  return count;
 }
 
 /* The user must define this function if she wants to use the node
@@ -195,6 +253,15 @@ diskfs_user_read_node (struct node *np, struct lookup_context *ctx)
 
 	  our_buf = 1;
 	}
+      else
+	{
+	  /* BUF is the directory map the lookup scanned; its parent
+	     directory DP is locked by the lookup, and DIRNODE below
+	     has to name it when the node is written later (write_node
+	     needs the field).  */
+	  dp = diskfs_cached_ifind (vk.dir_inode);
+	  assert_backtrace (dp);
+	}
       
       dr = (struct dirrect *) (buf + vk.dir_offset);
     }
@@ -224,16 +291,23 @@ diskfs_user_read_node (struct node *np, struct lookup_context *ctx)
 	{
 	  np->allocsize = 0;
 	  pthread_rwlock_rdlock (&dn->alloc_lock);
-	  err = fat_extend_chain (np, FAT_EOC, 0);
+	  err = diskfs_catch_exception ();
+	  if (!err)
+	    {
+	      err = fat_extend_chain (np, FAT_EOC, 0);
+	      diskfs_end_catch_exception ();
+	    }
 	  pthread_rwlock_unlock (&dn->alloc_lock);
 	  if (err)
 	    {
+	      pthread_rwlock_unlock (&np->dn->dirent_lock);
 	      if (our_buf && buf)
 		munmap ((caddr_t) buf, buflen);
 	      return err;
 	    }
 	  st->st_size = np->allocsize;
 	}
+      dn->valid_size = np->allocsize;
     }
   else
     {
@@ -241,6 +315,7 @@ diskfs_user_read_node (struct node *np, struct lookup_context *ctx)
       st->st_mode = S_IFREG | 0666;
       st->st_size = read_dword (dr->file_size);
       np->allocsize = np->dn_stat.st_size;
+      dn->valid_size = np->dn_stat.st_size;
 
       /* Round up to a cluster multiple.  */
       offset = np->allocsize & (bytes_per_cluster - 1);
@@ -257,9 +332,23 @@ diskfs_user_read_node (struct node *np, struct lookup_context *ctx)
   }
   
   st->st_blksize = bytes_per_sector;
-  st->st_blocks = (st->st_size - 1) / bytes_per_sector + 1;
+  st->st_blocks = np->allocsize / 512;
 
   pthread_rwlock_unlock (&np->dn->dirent_lock);
+
+  if (S_ISDIR (st->st_mode) && diskfs_root_node != 0)
+    {
+      /* The number of directory entries that name directories; for the
+	 root two more, since it has no "." and ".." entries.  */
+      st->st_nlink = fat_count_subdirs (np)
+	+ (np == diskfs_root_node ? 2 : 0);
+
+      /* A damaged directory, or one that cannot be read now, must not look
+	 as if it had been removed: libdiskfs frees the clusters of a node
+	 without links.  */
+      if (st->st_nlink < 2)
+	st->st_nlink = 2;
+    }
 
   if (our_buf && buf)
     munmap ((caddr_t) buf, buflen);
@@ -271,8 +360,8 @@ diskfs_user_read_node (struct node *np, struct lookup_context *ctx)
 error_t
 diskfs_validate_owner_change (struct node *np, uid_t uid)
 {
-  /* Allow configurable uid. */
-  if (uid != 0)
+  /* All files have the same owner, which is not on the disk.  */
+  if (uid != fs_uid)
     return EINVAL;
   return 0;
 }
@@ -282,8 +371,8 @@ diskfs_validate_owner_change (struct node *np, uid_t uid)
 error_t
 diskfs_validate_group_change (struct node *np, gid_t gid)
 {
-  /* Allow configurable gid. */
-  if (gid != 0)
+  /* All files have the same group, which is not on the disk.  */
+  if (gid != fs_gid)
     return EINVAL;
   return 0;
 }
@@ -324,7 +413,7 @@ write_node (struct node *np)
 {
   error_t err;
   struct stat *st = &np->dn_stat;
-  struct dirrect *dr;
+  struct dirrect *dr, entry;
   struct node *dp;
   struct vi_key vk = vi_key(np->dn->inode);
   vm_prot_t prot = VM_PROT_READ | VM_PROT_WRITE;
@@ -350,14 +439,22 @@ write_node (struct node *np)
       dp = np->dn->dirnode;
       assert_backtrace (dp);
 
-      pthread_mutex_lock (&dp->lock);
+      /* No lock on the directory is taken, and none is needed.  The
+	 place of the entry (its key) is changed only in direnter_hard
+	 and dirrewrite_hard, and there NP is locked by the caller; a
+	 pager is made under node_to_page_lock; a directory cannot
+	 shrink while a child has it as DIRNODE, for the child holds a
+	 reference to it; different entries are different bytes.  The
+	 order also has to be this: with the lock here, a lookup (DP
+	 locked, waiting for nodecache_lock) and
+	 diskfs_try_dropping_softrefs (nodecache_lock held for writing,
+	 calling diskfs_node_update) wait for one another.  */
 
       /* Map in the directory contents. */
       memobj = diskfs_get_filemap (dp, prot);
 
       if (memobj == MACH_PORT_NULL)
 	{
-	  pthread_mutex_unlock (&dp->lock);
 	  /* FIXME: We shouldn't ignore this error.  */
 	  return;
 	}
@@ -367,28 +464,43 @@ write_node (struct node *np)
 		    &buf, buflen, 0, 1, memobj, 0, 0, prot, prot, 0);
       mach_port_deallocate (mach_task_self (), memobj);
       if (err)
-        {
-          pthread_mutex_unlock (&dp->lock);
-          error (1, err, "Could not map memory");
-        }
+	{
+	  /* NP stays dirty, and so this is tried again.  */
+	  error (0, err, "Cannot map a directory to write an entry");
+	  return;
+	}
 
       dr = (struct dirrect *) (buf + vk.dir_offset);
 
       pthread_rwlock_wrlock (&np->dn->dirent_lock);
-      write_word (dr->first_cluster_low, np->dn->start_cluster & 0xffff);
-      write_word (dr->first_cluster_high, np->dn->start_cluster >> 16);
 
-      write_dword (dr->file_size, st->st_size);
+      /* The directory's page may have to be read from the disk, and that
+	 can fail.  */
+      err = hurd_safe_copyin (&entry, dr, sizeof entry);
+      if (!err)
+	{
+	  write_word (entry.first_cluster_low,
+		      np->dn->start_cluster & 0xffff);
+	  write_word (entry.first_cluster_high, np->dn->start_cluster >> 16);
 
-      /* Write time.  */
-      fat_from_epoch ((unsigned char *) &dr->write_date,
-		      (unsigned char *) &dr->write_time, &st->st_mtime);
+	  write_dword (entry.file_size,
+		       S_ISDIR (st->st_mode) ? 0 : st->st_size);
+
+	  /* Write time.  */
+	  fat_from_epoch ((unsigned char *) &entry.write_date,
+			  (unsigned char *) &entry.write_time, &st->st_mtime);
+
+	  err = hurd_safe_copyout (dr, &entry, sizeof entry);
+	}
 
       pthread_rwlock_unlock (&np->dn->dirent_lock);
-      np->dn_stat_dirty = 0;
+
+      if (err)
+	error (0, err, "Cannot write a directory entry");
+      else
+	np->dn_stat_dirty = 0;
 
       munmap ((caddr_t) buf, buflen);
-      pthread_mutex_unlock (&dp->lock);
     }
 }
 
@@ -405,6 +517,10 @@ diskfs_node_reload (struct node *node)
       free(last);
       last = next;
     }
+  node->dn->first = 0;
+  node->dn->last = 0;
+  node->dn->length_of_chain = 0;
+  node->dn->chain_complete = 0;
   flush_node_pager (node);
 
   return diskfs_user_read_node (node, &ctx);
@@ -457,9 +573,9 @@ error_t
 diskfs_set_statfs (struct statfs *st)
 {
   st->f_type = FSTYPE_MSLOSS;
-  st->f_bsize = bytes_per_sector;
-  st->f_blocks = total_sectors;
-  st->f_bfree = fat_get_freespace () * sectors_per_cluster;
+  st->f_bsize = bytes_per_cluster;
+  st->f_blocks = nr_of_clusters;
+  st->f_bfree = fat_get_freespace ();
   st->f_bavail = st->f_bfree;
   /* There is no easy way to determine the number of (free) files on a
      FAT filesystem.  */
@@ -503,7 +619,7 @@ error_t
 diskfs_truncate (struct node *node, loff_t length)
 {
   error_t err;
-  loff_t offset;
+  size_t offset;
 
   diskfs_check_readonly ();
   assert_backtrace (!diskfs_readonly);
@@ -511,42 +627,46 @@ diskfs_truncate (struct node *node, loff_t length)
   if (length >= node->dn_stat.st_size)
     return 0;
 
-  /* If the file is not being truncated to a cluster boundary, the
-     contents of the partial cluster following the end of the file
-     must be zeroed in case it ever becomes accessible again because
-     of subsequent file growth.  */
-  offset = length & (bytes_per_cluster - 1);
+  /* The page with the new end stays.  What it has behind the end must be
+     zeroed in case it ever becomes accessible again because of subsequent
+     file growth.  */
+  offset = length & (vm_page_size - 1);
   if (offset > 0)
     {
-      diskfs_node_rdwr (node, (void *)zerocluster, length, bytes_per_cluster - offset,
-                        1, 0, 0);
-      err = diskfs_file_update_error (node, 1);
+      size_t amount = vm_page_size - offset;
+
+      if (length + amount > node->allocsize)
+	amount = node->allocsize - length;
+      err = diskfs_node_rdwr (node, (void *) zerocluster, length, amount,
+			      1, 0, 0);
+      if (!err)
+	err = diskfs_file_update_error (node, 1);
       if (err)
 	return err;
     }
 
-  pthread_rwlock_wrlock (&node->dn->alloc_lock);
+  cut_node_pager (node, length);
 
-  /* Update the size on disk; if we crash, we'll loose.  */
+  pthread_rwlock_wrlock (&node->dn->alloc_lock);
+  err = diskfs_catch_exception ();
+  if (!err)
+    {
+      err = fat_truncate_node (node,
+			       round_cluster (length) >> log2_bytes_per_cluster);
+      diskfs_end_catch_exception ();
+    }
+  node->allocsize = round_cluster (length);
+  node->dn_stat.st_blocks = node->allocsize / 512;
+  pthread_rwlock_unlock (&node->dn->alloc_lock);
+
+  /* Update the size and the first cluster on disk; if we crash before, we'll
+     lose.  This is not done under ALLOC_LOCK: it may need the directory's
+     pager.  */
   node->dn_stat.st_size = length;
   node->dn_set_mtime = 1;
   node->dn_set_ctime = 1;
   diskfs_node_update (node, 1);
 
-  err = diskfs_catch_exception ();
-  if (!err)
-    {
-      fat_truncate_node(node, round_cluster(length) >> log2_bytes_per_cluster);
-      node->allocsize = round_cluster(length);
-      diskfs_end_catch_exception ();
-    }
-
-  node->dn_set_mtime = 1;
-  node->dn_set_ctime = 1;
-  node->dn_stat_dirty = 1;
-
-  pthread_rwlock_unlock (&node->dn->alloc_lock);
-  
   return err;
 }
 
@@ -585,7 +705,6 @@ diskfs_alloc_node (struct node *dir, mode_t mode, struct node **node)
 {
   error_t err;
   ino_t inum;
-  inode_t inode;
   struct node *np;
   struct lookup_context ctx = { dir: dir };
 
@@ -593,13 +712,16 @@ diskfs_alloc_node (struct node *dir, mode_t mode, struct node **node)
 
   /* FIXME: We use a magic key here that signals read_node that we are
      not entered in any directory yet.  */
-  err = vi_new((struct vi_key) {0,2}, &inum, &inode);
+  err = vi_new((struct vi_key) {0,2}, &inum, &ctx.inode);
   if (err)
     return err;
 
   err = diskfs_cached_lookup_context (inum, &np, &ctx);
   if (err)
-    return err;
+    {
+      vi_free (ctx.inode);
+      return err;
+    }
 
   refcounts_ref (&dir->refcounts, NULL);
 

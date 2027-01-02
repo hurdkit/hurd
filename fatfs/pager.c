@@ -36,7 +36,7 @@ struct pager_requests *file_pager_requests;
 /* Mapped image of the FAT.  */
 void *fat_image;
 
-pthread_spinlock_t node_to_page_lock = PTHREAD_SPINLOCK_INITIALIZER;
+pthread_mutex_t node_to_page_lock = PTHREAD_MUTEX_INITIALIZER;
 
 #ifdef DONT_CACHE_MEMORY_OBJECTS
 #define MAY_CACHE 0
@@ -98,21 +98,12 @@ free_page_buf (void *buf)
 }
 
 /* Find the location on disk of page OFFSET in NODE.  Return the disk
-   cluster in CLUSTER. If *LOCK is 0, then it a reader
-   lock is acquired on NODE's ALLOC_LOCK before doing anything, and left
-   locked after return -- even if an error is returned.  0 on success or an
+   cluster in CLUSTER.  NODE's ALLOC_LOCK must be held.  0 on success or an
    error code otherwise is returned.  */
 static error_t
-find_cluster (struct node *node, vm_offset_t offset,
-	      cluster_t *cluster, pthread_rwlock_t **lock)
+find_cluster (struct node *node, vm_offset_t offset, cluster_t *cluster)
 {
   error_t err;
-
-  if (!*lock)
-    {
-      *lock = &node->dn->alloc_lock;
-      pthread_rwlock_rdlock (*lock);
-    }
 
   if (round_cluster (offset) > node->allocsize)
     return EIO;
@@ -155,7 +146,7 @@ root_dir_pager_read_page (vm_offset_t page, void **buf, int *writelock)
   
   pthread_rwlock_unlock (&diskfs_root_node->dn->alloc_lock);
 
-  if (overrun)
+  if (!err && overrun)
     memset ((void *)*buf + vm_page_size - overrun, 0, overrun);
 
   return err;
@@ -164,24 +155,16 @@ root_dir_pager_read_page (vm_offset_t page, void **buf, int *writelock)
 /* Read one page for the pager backing NODE at offset PAGE, into BUF.  This
    may need to select only a part of a filesystem block to satisfy one page.
    Assumes that bytes_per_cluster is a power of two multiple of vm_page_size.
+   NODE's ALLOC_LOCK must be held.
 */
 static error_t
-file_pager_read_small_page (struct node *node, vm_offset_t page,
-			    void **buf, int *writelock)
+file_pager_read_small_page (struct node *node, vm_offset_t page, void **buf)
 {
   error_t err;
-  pthread_rwlock_t *lock = NULL;
   cluster_t cluster;
   size_t read = 0;
 
-  *writelock = 0;
-
-  if (page >= node->allocsize)
-    {
-      return EIO;
-    }
-
-  err = find_cluster (node, page, &cluster, &lock);
+  err = find_cluster (node, page, &cluster);
 
   if (!err)
     {
@@ -191,29 +174,26 @@ file_pager_read_small_page (struct node *node, vm_offset_t page,
 			  >> store->log2_block_size),
 			vm_page_size, (void **) buf, &read);
 
-      if (read != vm_page_size)
+      if (!err && read != vm_page_size)
 	err = EIO;
     }
-
-  if (lock)
-    pthread_rwlock_unlock (lock);
 
   return err;
 }
 
-/* Read one page for the pager backing NODE at offset PAGE, into BUF.  This
+/* Read the first LEFT bytes, a number of clusters, of one page for the
+   pager backing NODE at offset PAGE, into BUF.  This
    may need to read several filesystem blocks to satisfy one page, and tries
    to consolidate the i/o if possible.
    Assumes that vm_page_size is a power of two multiple of bytes_per_cluster.
+   NODE's ALLOC_LOCK must be held.
 */
 static error_t
-file_pager_read_huge_page (struct node *node, vm_offset_t page,
-			   void **buf, int *writelock)
+file_pager_read_huge_page (struct node *node, vm_offset_t page, int left,
+			   void **buf)
 {
   error_t err = 0;
   int offs = 0;
-  pthread_rwlock_t *lock = NULL;
-  int left = vm_page_size;
   cluster_t pending_clusters = 0;
   int num_pending_clusters = 0;
 
@@ -266,22 +246,12 @@ file_pager_read_huge_page (struct node *node, vm_offset_t page,
     }
 
   STAT_INC (file_pageins);
- 
-  *writelock = 0;
-
-  if (page >= node->allocsize)
-    {
-      err = EIO;
-      left = 0;
-    }
-  else if (page + left > node->allocsize)
-      left = node->allocsize - page;
 
   while (left > 0)
     {
       cluster_t cluster;
 
-      err = find_cluster (node, page, &cluster, &lock);
+      err = find_cluster (node, page, &cluster);
       if (err)
         break;
 
@@ -302,8 +272,38 @@ file_pager_read_huge_page (struct node *node, vm_offset_t page,
   if (!err && num_pending_clusters > 0)
     err = do_pending_reads();
 
-  if (lock)
-    pthread_rwlock_unlock (lock);
+  return err;
+}
+
+/* Read one page for the pager backing NODE at offset PAGE, into BUF.  What
+   was never written for this file is zero; on the disk there can be data of
+   a file that is gone.  NODE's ALLOC_LOCK must be held.  */
+static error_t
+file_pager_read_page (struct node *node, vm_offset_t page, void **buf)
+{
+  error_t err;
+  loff_t valid;
+
+  if (page >= node->allocsize)
+    return EIO;
+
+  valid = node->dn->valid_size - (loff_t) page;
+  if (valid <= 0)
+    {
+      *buf = mmap (0, vm_page_size, PROT_READ|PROT_WRITE, MAP_ANON, 0, 0);
+      return *buf == MAP_FAILED ? errno : 0;
+    }
+
+  if (valid > vm_page_size)
+    valid = vm_page_size;
+
+  if (bytes_per_cluster < vm_page_size)
+    err = file_pager_read_huge_page (node, page, round_cluster (valid), buf);
+  else
+    err = file_pager_read_small_page (node, page, buf);
+
+  if (!err)
+    memset (*buf + valid, 0, vm_page_size - valid);
 
   return err;
 }
@@ -382,44 +382,37 @@ pending_clusters_add (struct pending_clusters *pc, cluster_t cluster)
    may need to write several filesystem blocks to satisfy one page, and tries
    to consolidate the i/o if possible.
    Assumes that vm_page_size is a power of two multiple of bytes_per_cluster. 
+   NODE's ALLOC_LOCK must be held.
 */
 static error_t
 file_pager_write_huge_page (struct node *node, vm_offset_t offset, void *buf)
 {
   error_t err = 0;
   struct pending_clusters pc;
-  pthread_rwlock_t *lock = &node->dn->alloc_lock;
   cluster_t cluster;
   int left = vm_page_size;
 
   pending_clusters_init (&pc, buf);
 
-  /* Holding NODE->dn->alloc_lock effectively locks NODE->allocsize,
-     at least for the cases we care about: pager_unlock_page,
-     diskfs_grow and diskfs_truncate.  */
-  pthread_rwlock_rdlock (&node->dn->alloc_lock);
-
-  if (offset >= node->allocsize)
-    left = 0;
-  else if (offset + left > node->allocsize)
+  if (offset + left > node->allocsize)
     left = node->allocsize - offset;
 
   STAT_INC (file_pageouts);
 
   while (left > 0)
     {
-      err = find_cluster (node, offset, &cluster, &lock);
+      err = find_cluster (node, offset, &cluster);
       if (err)
         break;
-      pending_clusters_add (&pc, cluster);
+      err = pending_clusters_add (&pc, cluster);
+      if (err)
+	break;
       offset += bytes_per_cluster;
       left -= bytes_per_cluster;
     }
 
   if (!err)
-    pending_clusters_write (&pc);
-
-  pthread_rwlock_unlock (&node->dn->alloc_lock);
+    err = pending_clusters_write (&pc);
 
   return err;
 }
@@ -467,37 +460,84 @@ root_dir_pager_write_page (vm_offset_t offset, void *buf)
    may need to write several filesystem blocks to satisfy one page, and tries
    to consolidate the i/o if possible.
    Assumes that bytes_per_cluster is a power of two multiple of vm_page_size.
+   NODE's ALLOC_LOCK must be held.
 */
 static error_t
 file_pager_write_small_page (struct node *node, vm_offset_t offset, void *buf)
 {
   error_t err;
-  pthread_rwlock_t *lock = NULL;
   cluster_t cluster;
   size_t write = 0;
 
-  if (offset >= node->allocsize)
-    return 0;
-
-  /* Holding NODE->dn->alloc_lock effectively locks NODE->allocsize,
-     at least for the cases we care about: pager_unlock_page,
-     diskfs_grow and diskfs_truncate.  */
-  pthread_rwlock_rdlock (&node->dn->alloc_lock);
-
-  err = find_cluster (node, offset, &cluster, &lock);
-
+  err = find_cluster (node, offset, &cluster);
   if (!err)
+    err = store_write (store, FAT_FIRST_CLUSTER_BLOCK(cluster)
+		       + ((offset % bytes_per_cluster)
+			  >> store->log2_block_size),
+		       buf, vm_page_size, &write);
+  if (!err && write != vm_page_size)
+    err = EIO;
+
+  return err;
+}
+
+/* Write one page for the pager backing NODE, at offset OFFSET, which is
+   below NODE's allocated size, from BUF.  NODE's ALLOC_LOCK must be held.  */
+static error_t
+file_pager_write_page (struct node *node, vm_offset_t offset, void *buf)
+{
+  error_t err;
+  loff_t end = (loff_t) offset + vm_page_size;
+
+  if (bytes_per_cluster < vm_page_size)
+    err = file_pager_write_huge_page (node, offset, buf);
+  else
+    err = file_pager_write_small_page (node, offset, buf);
+
+  if (end > node->allocsize)
+    end = node->allocsize;
+  if (!err && end > node->dn->valid_size)
+    node->dn->valid_size = end;
+
+  return err;
+}
+
+/* Write zeros to the clusters of NODE up to END, which is not above its
+   allocated size, as far as nothing has been written there for this file.
+   NODE's ALLOC_LOCK must be held.  */
+static error_t
+fill_node (struct node *node, loff_t end)
+{
+  error_t err = 0;
+
+  while (!err && node->dn->valid_size < end)
     {
-      err = store_write (store, FAT_FIRST_CLUSTER_BLOCK(cluster)
-			+ ((offset % bytes_per_cluster)
-			   >> store->log2_block_size),
-			(void **) buf, vm_page_size, &write);
-      if (write != vm_page_size)
-	err = EIO;
+      vm_offset_t page = trunc_page (node->dn->valid_size);
+      void *buf = 0;
+
+      err = file_pager_read_page (node, page, &buf);
+      if (!err)
+	{
+	  err = file_pager_write_page (node, page, buf);
+	  munmap (buf, vm_page_size);
+	}
     }
 
-  if (lock)
-    pthread_rwlock_unlock (lock);
+  return err;
+}
+
+/* Make the whole of locked node NODE on the disk what it reads as.  Call
+   this when its pages have been written: from now on what is there is all
+   that is known of it.  */
+static error_t
+fill_node_end (struct node *node)
+{
+  error_t err;
+
+  pthread_rwlock_wrlock (&node->dn->alloc_lock);
+  err = fill_node (node, (node->dn_stat.st_size < node->allocsize
+			  ? node->dn_stat.st_size : node->allocsize));
+  pthread_rwlock_unlock (&node->dn->alloc_lock);
 
   return err;
 }
@@ -534,11 +574,39 @@ fat_pager_write_page (vm_offset_t page, void *buf)
   if (page + vm_page_size > fat_end)
     length = fat_end - page;
 
-  page += first_fat_sector * bytes_per_sector;
-  err = store_write (store, page >> store->log2_block_size,
-		     buf, length, &amount);
-  if (!err && length != amount)
-    err = EIO;
+  if (fat_type == FAT32
+      && (read_word (sblock->compat.fat32.extension_flags) & (1 << 7)))
+    /* Only the active FAT is used.  */
+    {
+      size_t offset = (size_t) first_fat_sector * bytes_per_sector + page;
+
+      err = store_write (store, offset >> store->log2_block_size,
+			 buf, length, &amount);
+      if (! err && length != amount)
+	err = EIO;
+    }
+  else
+    /* Keep every copy of the FAT up to date.  */
+    {
+      unsigned int copy;
+
+      for (copy = 0; copy < sblock->nr_of_fat_tables; copy++)
+	{
+	  size_t offset = ((size_t) read_word (sblock->reserved_sectors)
+			   + (size_t) copy * sectors_per_fat)
+	    * bytes_per_sector + page;
+
+	  err = store_write (store, offset >> store->log2_block_size,
+			     buf, length, &amount);
+	  if (! err && length != amount)
+	    err = EIO;
+	  if (err)
+	    break;
+	}
+    }
+
+  if (! err && fat_type == FAT32)
+    fat_write_fs_info ();
 
   return err;
 }
@@ -559,12 +627,13 @@ pager_read_page (struct user_pager_info *pager, vm_offset_t page,
 	return root_dir_pager_read_page (page, (void **)buf, writelock);
       else
 	{
-	  if (bytes_per_cluster < vm_page_size)
-	    return file_pager_read_huge_page (pager->node, page,
-					      (void **)buf, writelock);
-	  else
-	    return file_pager_read_small_page (pager->node, page,
-					       (void **)buf, writelock);
+	  error_t err;
+
+	  *writelock = 0;
+	  pthread_rwlock_rdlock (&pager->node->dn->alloc_lock);
+	  err = file_pager_read_page (pager->node, page, (void **) buf);
+	  pthread_rwlock_unlock (&pager->node->dn->alloc_lock);
+	  return err;
 	}
     }
 }
@@ -584,12 +653,27 @@ pager_write_page (struct user_pager_info *pager, vm_offset_t page,
 	return root_dir_pager_write_page (page, (void *)buf);
       else
 	{
-	  if (bytes_per_cluster < vm_page_size)
-	    return file_pager_write_huge_page (pager->node, page,
-					       (void *)buf);
-	  else
-	    return file_pager_write_small_page (pager->node, page,
-						(void *)buf);
+	  error_t err = 0;
+	  struct node *node = pager->node;
+
+	  /* Holding NODE->dn->alloc_lock effectively locks NODE->allocsize,
+	     at least for the cases we care about: pager_unlock_page,
+	     diskfs_grow and diskfs_truncate.  */
+	  pthread_rwlock_rdlock (&node->dn->alloc_lock);
+
+	  /* The file may have been cut after the kernel sent the page.  */
+	  if (page < node->allocsize)
+	    {
+	      /* The kernel does not have to write the pages in their order.
+		 Those before this one which have not come yet have to read as
+		 zeros also when they never come.  */
+	      err = fill_node (node, page);
+	      if (!err)
+		err = file_pager_write_page (node, page, (void *) buf);
+	    }
+
+	  pthread_rwlock_unlock (&node->dn->alloc_lock);
+	  return err;
 	}
     }
 }
@@ -622,7 +706,11 @@ diskfs_grow (struct node *node, loff_t size, struct protid *cred)
 {
   diskfs_check_readonly ();
   assert_backtrace (!diskfs_readonly);
-  
+
+  /* A directory entry has 32 bits for the size.  */
+  if (size > 0xffffffffLL)
+    return EFBIG;
+
   if (size > node->allocsize)
     {
       error_t err = 0;
@@ -657,13 +745,23 @@ diskfs_grow (struct node *node, loff_t size, struct protid *cred)
 	    }
 
 	  if (err)
-	    /* Reflect how much we allocated successfully.  */
-	    new_size = (end_cluster - 1) >> log2_bytes_per_cluster;
+	    {
+	      /* Give back what was allocated.  No file may have clusters
+		 behind its end, and the space can be used for something
+		 smaller.  */
+	      new_size = old_size;
+	      if (! diskfs_catch_exception ())
+		{
+		  fat_truncate_node (node, old_size >> log2_bytes_per_cluster);
+		  diskfs_end_catch_exception ();
+		}
+	    }
 	}
       
       STAT_INC (file_grows);
 
       node->allocsize = new_size;
+      node->dn_stat.st_blocks = new_size / 512;
 
       pthread_rwlock_unlock (&dn->alloc_lock);
 
@@ -682,17 +780,20 @@ diskfs_file_update_error (struct node *node, int wait)
   struct pager *pager;
   error_t err = 0;
 
-  pthread_spin_lock (&node_to_page_lock);
+  pthread_mutex_lock (&node_to_page_lock);
   pager = node->dn->pager;
   if (pager)
     ports_port_ref (pager);
-  pthread_spin_unlock (&node_to_page_lock);
+  pthread_mutex_unlock (&node_to_page_lock);
 
   if (pager)
     {
       err = pager_sync (pager, wait);
       ports_port_deref (pager);
     }
+
+  if (!err && wait)
+    err = fill_node_end (node);
 
   diskfs_node_update (node, wait);
   return err;
@@ -712,15 +813,60 @@ flush_node_pager (struct node *node)
   struct pager *pager;
   struct disknode *dn = node->dn;
 
-  pthread_spin_lock (&node_to_page_lock);
+  pthread_mutex_lock (&node_to_page_lock);
   pager = dn->pager;
   if (pager)
     ports_port_ref (pager);
-  pthread_spin_unlock (&node_to_page_lock);
+  pthread_mutex_unlock (&node_to_page_lock);
 
   if (pager)
     {
       pager_flush (pager, 1);
+      ports_port_deref (pager);
+    }
+}
+
+/* Take what is behind LENGTH away from the pager of NODE, and its pages
+   from the kernel, but do not free the clusters yet.  Programs which have
+   the file mapped can use it all the time.  So flushing alone does not
+   help: they could get a page back while its cluster still belongs to the
+   file, and write to it later.  NODE must be locked.  */
+void
+cut_node_pager (struct node *node, loff_t length)
+{
+  struct disknode *dn = node->dn;
+  vm_offset_t start = round_page (length), end;
+  struct pager *pager;
+
+  pthread_rwlock_wrlock (&dn->alloc_lock);
+  end = round_page (node->allocsize);
+  node->allocsize = round_cluster (length);
+  /* The rest of the last page has been zeroed by the caller.  */
+  if (dn->valid_size > start)
+    dn->valid_size = start;
+  if (dn->valid_size > node->allocsize)
+    dn->valid_size = node->allocsize;
+  pthread_rwlock_unlock (&dn->alloc_lock);
+
+  pthread_mutex_lock (&node_to_page_lock);
+  pager = dn->pager;
+  if (pager)
+    ports_port_ref (pager);
+  pthread_mutex_unlock (&node_to_page_lock);
+
+  if (pager)
+    {
+      if (start < end)
+	{
+	  /* The pager may be about to supply a page which it has read before
+	     ALLOCSIZE changed, and the kernel does not flush what it does not
+	     have yet.  Requests for one object are handled in their order, so
+	     such pages are there when the answer to any flush arrives.  The
+	     answer to the second one comes when nothing past the end is left
+	     to be written, and so the file can grow again.  */
+	  pager_flush_some (pager, start, vm_page_size, 1);
+	  pager_flush_some (pager, start, end - start, 1);
+	}
       ports_port_deref (pager);
     }
 }
@@ -752,6 +898,15 @@ pager_clear_user_data (struct user_pager_info *upi)
     diskfs_nrele_light (upi->node);
 }
 
+/* Whether somebody holds a hard reference to PAGER.  */
+static int
+pager_in_use (struct pager *pager)
+{
+  struct port_info *pi = (struct port_info *) pager;
+
+  return refcounts_hard_references (&pi->refcounts) != 0;
+}
+
 /* This will be called when the ports library wants to drop weak
    references.  The pager library creates no weak references itself.
    If the user doesn't either, then it's OK for this function to do
@@ -764,18 +919,24 @@ pager_dropweak (struct user_pager_info *upi)
   if (upi->type != FILE_DATA)
     return;
 
-  pthread_spin_lock (&node_to_page_lock);
+  pthread_mutex_lock (&node_to_page_lock);
 
   pager = diskfs_node_disknode (upi->node)->pager;
 
-  if (pager)
+  /* The last reference went before we got the lock, and diskfs_get_filemap
+     may have given the pager out again since, or another thread may have
+     been here meanwhile.  A pager which is in use has to stay the file's
+     pager: the kernel can have pages of it which are not on the disk yet,
+     and a second pager would not know of them.  When this new reference
+     goes, we are called again.  */
+  if (pager && pager_get_upi (pager) == upi
+      && ! pager_in_use (pager))
     {
-      assert_backtrace (pager_get_upi (pager) == upi);
       diskfs_node_disknode (upi->node)->pager = NULL;
       ports_port_deref_weak (pager);
     }
 
-  pthread_spin_unlock (&node_to_page_lock);
+  pthread_mutex_unlock (&node_to_page_lock);
 }
 
 /* Create the disk pager.  */
@@ -848,7 +1009,7 @@ diskfs_get_filemap (struct node *node, vm_prot_t prot)
 	  || S_ISREG (node->dn_stat.st_mode)
 	  || (S_ISLNK (node->dn_stat.st_mode)));
 
-  pthread_spin_lock (&node_to_page_lock);
+  pthread_mutex_lock (&node_to_page_lock);
 
   pager = diskfs_node_disknode (node)->pager;
   if (pager)
@@ -863,7 +1024,7 @@ diskfs_get_filemap (struct node *node, vm_prot_t prot)
                                   MAY_CACHE, MEMORY_OBJECT_COPY_DELAY, 0);
       if (pager == NULL)
         {
-          pthread_spin_unlock (&node_to_page_lock);
+          pthread_mutex_unlock (&node_to_page_lock);
           return MACH_PORT_NULL;
         }
       upi = pager_get_upi (pager);
@@ -877,7 +1038,7 @@ diskfs_get_filemap (struct node *node, vm_prot_t prot)
       ports_port_ref_weak (pager);
     }
 
-  pthread_spin_unlock (&node_to_page_lock);
+  pthread_mutex_unlock (&node_to_page_lock);
 
   if (prot & VM_PROT_WRITE)
     right = ports_get_send_right (pager);
@@ -898,11 +1059,11 @@ drop_pager_softrefs (struct node *node)
 {
   struct pager *pager;
 
-  pthread_spin_lock (&node_to_page_lock);
+  pthread_mutex_lock (&node_to_page_lock);
   pager = node->dn->pager;
   if (pager)
     ports_port_ref (pager);
-  pthread_spin_unlock (&node_to_page_lock);
+  pthread_mutex_unlock (&node_to_page_lock);
 
   if (MAY_CACHE && pager)
     pager_change_attributes (pager, 0, MEMORY_OBJECT_COPY_DELAY, 0);
@@ -917,11 +1078,11 @@ allow_pager_softrefs (struct node *node)
 {
   struct pager *pager;
 
-  pthread_spin_lock (&node_to_page_lock);
+  pthread_mutex_lock (&node_to_page_lock);
   pager = node->dn->pager;
   if (pager)
     ports_port_ref (pager);
-  pthread_spin_unlock (&node_to_page_lock);
+  pthread_mutex_unlock (&node_to_page_lock);
 
   if (MAY_CACHE && pager)
     pager_change_attributes (pager, 1, MEMORY_OBJECT_COPY_DELAY, 0);
@@ -942,6 +1103,25 @@ diskfs_get_filemap_pager_struct (struct node *node)
   return node->dn->pager;
 }
 
+/* Fill the end of every node in memory.  */
+static error_t
+fill_all_node_ends (void)
+{
+  error_t first_err = 0;
+
+  error_t fill_one (struct node *node)
+    {
+      error_t err = fill_node_end (node);
+
+      if (err && !first_err)
+	first_err = err;
+      return 0;
+    }
+
+  diskfs_node_iterate (fill_one);
+  return first_err;
+}
+
 /* Shutdown all the pagers (except the disk pager). */
 void
 diskfs_shutdown_pager (void)
@@ -956,6 +1136,7 @@ diskfs_shutdown_pager (void)
   write_all_disknodes ();
 
   ports_bucket_iterate (file_pager_bucket, shutdown_one);
+  fill_all_node_ends ();
 
   pager_sync (diskfs_disk_pager, 1);
 
@@ -981,6 +1162,13 @@ diskfs_sync_everything (int wait)
 
   write_all_disknodes ();
   ports_bucket_iterate (file_pager_bucket, sync_one);
+  if (wait)
+    {
+      error_t err = fill_all_node_ends ();
+
+      if (err && !first_err)
+	first_err = err;
+    }
   {
     error_t err = pager_sync (diskfs_disk_pager, wait);
 

@@ -178,7 +178,7 @@ fetch_root (void)
 	cluster_t rootdir;
 	int cs = 0;
 
-	rootdir = (cluster_t) *sblock->compat.fat32.root_cluster;
+	rootdir = read_dword (sblock->compat.fat32.root_cluster);
 	while (rootdir != FAT_EOC)
 	  {
 	    fat_get_next_cluster (rootdir, &rootdir);
@@ -232,12 +232,19 @@ main (int argc, char **argv)
   fat_read_sblock ();
 
   create_fat_pager ();
+  fat_read_fs_info ();
 
-  zerocluster = (vm_address_t) mmap (0, bytes_per_cluster, PROT_READ|PROT_WRITE,
-				     MAP_ANON, 0, 0);
+  zerocluster = (vm_address_t) mmap (0, round_page (bytes_per_cluster),
+				     PROT_READ|PROT_WRITE, MAP_ANON, 0, 0);
   assert_backtrace (zerocluster != MAP_FAILED);
 
   fetch_root ();
+
+  /* The root directory has no "." and ".." entries; its link count is
+     the number of its directory entries that name directories plus
+     two.  Its map cannot be made before diskfs_root_node is set.  */
+  diskfs_root_node->dn_stat.st_nlink =
+    fat_count_subdirs (diskfs_root_node) + 2;
 
   diskfs_startup_diskfs (bootstrap, 0);
 

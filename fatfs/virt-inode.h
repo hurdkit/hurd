@@ -24,9 +24,8 @@
 #include <errno.h>
 #include <dirent.h>
 
-/* Define struct vi_key to match your needs.  It is passed by copy,
-   so don't make it too huge.  Equality is tested with memcpy, because
-   C == operator doesn't work on structs.  */
+/* Define struct vi_key to match your needs, and vi_key_equal with it.
+   It is passed by copy, so don't make it too huge.  */
 
 struct vi_key
 {
@@ -35,6 +34,16 @@ struct vi_key
 };
 
 typedef struct vi_key vi_key_t;
+
+/* Return whether A and B are the same key.  This compares the members
+   and not the bytes: with an ino_t of 64 bits the structure ends with
+   padding, and that holds whatever was in the register or on the stack
+   before.  */
+static inline int
+vi_key_equal (vi_key_t a, vi_key_t b)
+{
+  return a.dir_inode == b.dir_inode && a.dir_offset == b.dir_offset;
+}
 
 extern vi_key_t vi_zero_key;
 
@@ -58,9 +67,32 @@ inode_t vi_lookup(ino_t inode);
    inode.  */
 error_t vi_rlookup(vi_key_t key, ino_t *inode, inode_t *v_inode, int create);
 
-/* Change the key of virtual inode V_INODE to KEY and return the old
-   key. */
-vi_key_t vi_change(inode_t v_inode, vi_key_t key);
+/* Change the place of virtual inode INODE to KEY.  A node that is not
+   entered anywhere yet (its first key is the magic key {0, 2}) gets
+   KEY as its first key and *FIRST is set to 1.  A node that already
+   has a place (a rename in progress) gets KEY as its second key, and
+   *FIRST is set to 0.  */
+error_t vi_enter(ino_t inode, vi_key_t key, int *first);
+
+enum vi_leave_result
+{
+  /* No virtual inode has this place.  */
+  VI_LEAVE_NONE = 0,
+  /* The first place was removed and there was no second one: the key
+     is now {0, 2}.  */
+  VI_LEAVE_GONE,
+  /* The second place was removed: the first key stays.  */
+  VI_LEAVE_SECOND,
+  /* The first place was removed and the second one became the first.
+     *NEW_KEY receives it.  */
+  VI_LEAVE_MOVED,
+};
+
+/* Take the place KEY from the virtual inode that has it.  *INODE
+   receives its inode number (0 when there is none), NEW_KEY the new
+   first key when the result is VI_LEAVE_MOVED.  */
+enum vi_leave_result vi_leave(vi_key_t key, ino_t *inode,
+			      vi_key_t *new_key);
 
 /* Release virtual inode V_INODE, freeing the inode number.  Return
    the key.  */
