@@ -23,7 +23,7 @@ target = ext2fs
 SRCS = balloc.c dir.c ext2fs.c getblk.c hyper.c ialloc.c \
        inode.c pager.c pokel.c truncate.c storeinfo.c msg.c xinl.c \
        xattr.c journal.c orphan.c
-OBJS = $(SRCS:.c=.o)
+OBJS = $(SRCS:.c=.o) hurdkitUser.o
 HURDLIBS = diskfs pager iohelp fshelp store ports ihash shouldbeinlibc
 LDLIBS = -lpthread -lmachuser $(and $(HAVE_LIBBZ2),-lbz2) $(and $(HAVE_LIBZ),-lz)
 

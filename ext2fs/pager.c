@@ -28,6 +28,7 @@
 #include <mach/gnumach.h>
 #include "ext2fs.h"
 #include "journal.h"
+#include "hurdkit_U.h"
 
 /* XXX */
 #include "../libpager/priv.h"
