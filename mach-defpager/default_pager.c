@@ -36,6 +36,7 @@
 #include <mach/thread_switch.h>
 #include <mach/task_info.h>
 #include <mach/default_pager_types.h>
+#include <mach/gnumach.h>
 
 #include <pthread.h>
 #include <stddef.h>
@@ -65,6 +66,7 @@
 #include "memory_object_default_S.h"
 #include "default_pager_S.h"
 #include "exc_S.h"
+#include "hurdkit_U.h"
 
 #include "priv.h"
 
@@ -73,6 +75,8 @@
 struct partitions all_partitions;
 
 static char my_name[] = "(default pager):";
+
+extern mach_port_t bootstrap_master_host_port;
 
 static void __attribute__ ((format (printf, 1, 2), unused))
 synchronized_printf (const char *fmt, ...)
@@ -413,6 +417,109 @@ new_partition (const char *name, struct file_direct *fdp,
 }
 
 /*
+ * The free pages of all partitions together, without those of a partition
+ * that is going away.  It changes with the lock of the partition held,
+ * like the partition's own count.
+ */
+static vm_size_t	paging_space_free;
+
+/*
+ * Add N to the number of free pages of PART.  The caller has locked it.
+ */
+static void
+partition_free_add(partition_t part, ssize_t n)
+{
+	part->free += n;
+	if (!part->going_away)
+		__atomic_add_fetch(&paging_space_free, n, __ATOMIC_SEQ_CST);
+}
+
+/*
+ * The kernel keeps pages in memory that we have no room for, if we tell it
+ * in time.  It hears that there is no room when fewer than ROOM_LOW pages
+ * are free, for those which are on their way by then, and that there is
+ * room again at ROOM_HIGH.
+ */
+#define ROOM_LOW	64
+#define ROOM_HIGH	128
+
+/* What the kernel knows.  It takes a new default pager to have room.  */
+static boolean_t	kernel_has_room = TRUE;
+static pthread_mutex_t	kernel_room_lock = PTHREAD_MUTEX_INITIALIZER;
+
+/* Return whether what the kernel knows is still right.  */
+static boolean_t
+kernel_room_is_right(void)
+{
+	vm_size_t	free;
+
+	free = __atomic_load_n(&paging_space_free, __ATOMIC_SEQ_CST);
+	return __atomic_load_n(&kernel_has_room, __ATOMIC_SEQ_CST)
+	       ? free >= ROOM_LOW : free < ROOM_HIGH;
+}
+
+/*
+ * Tell the kernel if it has to know something new.  This has to be called
+ * whenever the number of free pages has changed.  It waits for no other
+ * thread, so it does not matter which locks the caller holds.
+ */
+static void
+paging_space_changed(void)
+{
+	while (!kernel_room_is_right()) {
+		/*
+		 * If another thread is about to tell the kernel, it looks
+		 * again afterwards.  Do not wait for it: it may be waiting
+		 * for memory, and we may be the one who gets some.
+		 */
+		if (pthread_mutex_trylock(&kernel_room_lock))
+			return;
+
+		if (!kernel_room_is_right()) {
+			boolean_t	has_room = !kernel_has_room;
+
+			__atomic_store_n(&kernel_has_room, has_room,
+					 __ATOMIC_SEQ_CST);
+			/* An older kernel does not have this call.  */
+			vm_default_memory_manager_room(
+				bootstrap_master_host_port, has_room);
+		}
+
+		pthread_mutex_unlock(&kernel_room_lock);
+	}
+}
+
+/*
+ * Return whether a new page of an external object, such as a file in a
+ * tmpfs, would have to stay in memory which others need.  We have no room for
+ * it, and most of the memory is taken.  Without this a large file would leave
+ * none at all, and the kernel would terminate one program after the other to
+ * no avail, because the file is still there.
+ */
+static boolean_t
+memory_is_short(void)
+{
+	vm_statistics_data_t		stats;
+	vm_cache_statistics_data_t	cache;
+	vm_size_t			enough;
+
+	if (__atomic_load_n(&paging_space_free, __ATOMIC_SEQ_CST) >= ROOM_LOW)
+		return FALSE;
+
+	if (vm_statistics(mach_task_self(), &stats) != KERN_SUCCESS)
+		return FALSE;
+	enough = ((vm_size_t) stats.free_count + stats.active_count
+		  + stats.inactive_count + stats.wire_count) / 8;
+	if (stats.free_count >= enough)
+		return FALSE;
+
+	/* The kernel can also take back the pages which it has cached for
+	   file systems.  It does not count those of external objects there.  */
+	return vm_cache_statistics(mach_task_self(), &cache) == KERN_SUCCESS
+	       && (vm_size_t) stats.free_count + cache.cache_count < enough;
+}
+
+/*
  * Create a partition descriptor,
  * add it to the list of all such.
  * size is in BYTES.
@@ -452,6 +559,8 @@ create_paging_partition(const char *name,
 			all_partitions.n_partitions = n;
 			if (i) free(old_list);
 		}
+		__atomic_add_fetch(&paging_space_free, part->free,
+				   __ATOMIC_SEQ_CST);
 		set_partition_of(i, part);
 	}
 	pthread_mutex_unlock(&all_partitions.lock);
@@ -461,6 +570,7 @@ create_paging_partition(const char *name,
 		(isa_file) ? "file" : "device",  name);
 #endif
 	overcommitted(TRUE, part->free);
+	paging_space_changed();
 }
 
 /*
@@ -565,7 +675,7 @@ ddprintf ("pager_alloc_page(%d,%d)\n",pindex,lock_it);
 		panic(here,my_name);
 
 	    *bm = b | (1U<<bit);
-	    part->free--;
+	    partition_free_add(part, -1);
 
 	}
 
@@ -601,7 +711,7 @@ ddprintf ("pager_dealloc_page(%d,%lx,%d)\n",pindex,page,lock_it);
 	    pthread_mutex_lock(&part->p_lock);
 
 	part->bitmap[bm_e] &= ~(1U<<bit);
-	part->free++;
+	partition_free_add(part, 1);
 
 	if (lock_it)
 	    pthread_mutex_unlock(&part->p_lock);
@@ -1094,6 +1204,7 @@ pager_truncate(dpager_t pager, vm_size_t new_size)	/* in pages */
  done:
   pager->size = new_size;
   pthread_mutex_unlock(&pager->lock);
+  paging_space_changed();
 
 #ifdef	CHECKSUM
 #error write me
@@ -1185,6 +1296,7 @@ void pager_release_offset(dpager_t	pager,
 	pthread_mutex_unlock(&pager->lock);
 
 	pager_dealloc_page(entry.block.p_index, entry.block.p_offset, TRUE);
+	paging_space_changed();
 }
 #endif	/*USE_PRECIOUS*/
 
@@ -1217,6 +1329,7 @@ pager_move_page(union dp_map	block)
 	new_offset = pager_alloc_page(new_pindex, FALSE);
 	if (new_offset == NO_BLOCK)
 		panic(here,my_name);
+	paging_space_changed();
 
 	/*
 	 * Got the resources, now move the data
@@ -1566,6 +1679,8 @@ pager_dealloc(dpager_t	pager)
 	    free((char *)pager->checksum);
 #endif	 /* CHECKSUM */
 	}
+
+	paging_space_changed();
 }
 
 /*
@@ -1633,6 +1748,7 @@ ok:
 #define	PAGER_SUCCESS	0
 #define	PAGER_ABSENT	1
 #define	PAGER_ERROR	2
+#define	PAGER_NO_ROOM	3
 
 /*
  * Read data from a default pager.  Addr is the address of a buffer
@@ -1669,6 +1785,9 @@ default_read(dpager_t	ds,
 	block = pager_read_offset(ds, offset);
 	if ( no_block(block) ) {
 	    if (external) {
+		if (memory_is_short())
+		    return (PAGER_NO_ROOM);
+
 		/* 
 		 * An external object is requesting unswapped data,
 		 * zero fill the page and return.
@@ -1764,6 +1883,7 @@ default_write(dpager_t	ds,
 	 * Find block in paging partition
 	 */
 	block = pager_write_offset(ds, offset);
+	paging_space_changed();
 	if ( no_block(block) ) {
 	    static int warned = 0;
 	    if (!warned) {
@@ -1899,8 +2019,12 @@ destroy_paging_partition(const char	*name,
 		pthread_mutex_unlock(&all_partitions.lock);
 		return KERN_INVALID_ARGUMENT;
 	}
+	pthread_mutex_lock(&part->p_lock);
+	__atomic_sub_fetch(&paging_space_free, part->free, __ATOMIC_SEQ_CST);
 	part->going_away = TRUE;
+	pthread_mutex_unlock(&part->p_lock);
 	pthread_mutex_unlock(&all_partitions.lock);
+	paging_space_changed();
 
 	/*
 	 * This might take a while..
@@ -1962,7 +2086,9 @@ dprintf("Partition x%p (id x%x) for %s, all_ok %d\n", part, id, name, all_ok);
 	 * Put partition back in.
 	 */
 	part->going_away = FALSE;
+	__atomic_add_fetch(&paging_space_free, part->free, __ATOMIC_SEQ_CST);
 	pthread_mutex_unlock(&part->p_lock);
+	paging_space_changed();
 
 	return KERN_FAILURE;
 }
@@ -2576,6 +2702,14 @@ ddprintf ("seqnos_memory_object_data_request <%p>: pager_port_unlock: <%p>[s:%d,
 			vm_page_size);
 		break;
 
+	    case PAGER_NO_ROOM:
+		(void) memory_object_data_error(
+			reply_to,
+			offset,
+			vm_page_size,
+			KERN_RESOURCE_SHORTAGE);
+		break;
+
 	    case PAGER_ERROR:
 		{
 		    static int warned = 0;
@@ -3097,6 +3231,9 @@ default_pager_initialize(mach_port_t	host_port)
 	kr = vm_set_default_memory_manager(host_port, &DMM);
 	if ((kr != KERN_SUCCESS) || MACH_PORT_VALID(DMM))
 		panic(my_name);
+
+	/* Without a partition there is no room.  */
+	paging_space_changed();
 
 	/*
 	 *	Initialize the exception port.
@@ -3775,7 +3912,6 @@ S_default_pager_object_set_size (default_pager_t ds,
  */
 
 extern mach_port_t bootstrap_master_device_port;
-extern mach_port_t bootstrap_master_host_port;
 
 kern_return_t
 default_pager_register_fileserver(mach_port_t			pager,

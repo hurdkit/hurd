@@ -27,7 +27,7 @@ SRCS	:= default_pager.c wiring.c main.c setup.c
 OBJS 	:= $(SRCS:.c=.o) \
 	   $(addsuffix Server.o,\
 		       memory_object default_pager memory_object_default exc) \
-	   default_pager_replyUser.o
+	   default_pager_replyUser.o hurdkitUser.o
 
 HURDLIBS:= ihash shouldbeinlibc
 LDLIBS:= -lpthread

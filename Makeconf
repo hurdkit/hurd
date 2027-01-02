@@ -601,7 +601,7 @@ vpath %.defs $(top_srcdir)/hurd
 mach_defs_names = bootstrap exc mach mach4 \
 	mach_host mach_port mach_timer_reply memory_object \
 	memory_object_default notify \
-	gnumach \
+	gnumach hurdkit \
 	task_notify \
 
 mach_i386_defs_names = mach_i386
